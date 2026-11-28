@@ -30,7 +30,7 @@ aihealth's version.
 # 1. Install into the project's venv (needs Python 3.11+; macOS's python3 is 3.9,
 #    so check `python3 --version` and use e.g. python3.12 from brew or uv if needed)
 python3 -m venv .venv                # skip if the project already has one
-.venv/bin/pip install "git+https://github.com/epatel/ai-health@v0.7.1"
+.venv/bin/pip install "git+https://github.com/epatel/ai-health@v0.7.2"
 .venv/bin/aihealth --version
 ```
 
@@ -107,7 +107,7 @@ make setup && make link  # macOS's python3 is 3.9: make setup PYTHON=python3.12
 cd -
 
 # Or as a tool (with pipx: pipx install "git+...")
-uv tool install "git+https://github.com/epatel/ai-health@v0.7.1"   # the current release
+uv tool install "git+https://github.com/epatel/ai-health@v0.7.2"   # the current release
 
 aihealth --version       # not found? add ~/.local/bin to PATH (uv: `uv tool update-shell`)
 ```

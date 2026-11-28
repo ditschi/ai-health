@@ -7,6 +7,15 @@ Saved scans record the version (`scan.tool_version`), and `aihealth
 history` notes when it changes, so a score jump can be traced to a
 release here.
 
+## 0.7.2 (2026-11-28)
+
+- **A code health badge for a README.** `aihealth scan --format badge`
+  prints a [shields.io endpoint](https://shields.io/badges/endpoint-badge)
+  badge: the score, green when healthy, yellow for warning, red for
+  alert. [BADGE.md](BADGE.md) has a GitHub Actions workflow that
+  publishes it from a `badges` branch, for any project. This repo's
+  README shows its own. Scores are unchanged.
+
 ## 0.7.1 (2026-11-27)
 
 - **Security: scan and delta no longer follow symlinks out of the
