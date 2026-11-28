@@ -102,7 +102,7 @@ Notes:
 ```bash
 # From a clone: aihealth stays in the clone's .venv, linked into ~/.local/bin
 git clone https://github.com/epatel/ai-health && cd ai-health
-git checkout v0.3.1      # the current release; skip to follow main
+git checkout v0.7.2      # the current release; skip to follow main
 make setup && make link  # macOS's python3 is 3.9: make setup PYTHON=python3.12
 cd -
 

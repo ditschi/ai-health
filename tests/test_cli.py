@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from aihealth.cli import main
@@ -50,3 +52,5 @@ def test_install_docs_name_the_current_release():
         text = (root / doc).read_text()
         pinned = [line for line in text.splitlines() if "git+https://github.com/epatel" in line]
         assert pinned and all(tag in line for line in pinned), doc
+        checkouts = re.findall(r"git checkout (v\d+\.\d+\.\d+)", text)
+        assert all(v == f"v{aihealth.__version__}" for v in checkouts), doc

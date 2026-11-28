@@ -35,7 +35,7 @@ make link    # optional: symlink aihealth into ~/.local/bin (PREFIX=... to chang
 
 The clone runs whatever is checked out. Scores can change between releases (see
 [CHANGELOG.md](CHANGELOG.md)), so for the same scores everywhere check out a release first:
-`git checkout v0.3.1`. `make help` lists the other targets.
+`git checkout v0.7.2`. `make help` lists the other targets.
 
 **Other ways:** a global tool, or into the venv of the project you want to check:
 
