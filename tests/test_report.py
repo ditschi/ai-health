@@ -249,3 +249,26 @@ def test_markdown_keeps_names_from_scanned_code_intact():
     assert row.startswith("| `a\\|b.sh` |")
     assert row.count(" | ") == 4  # five cells: the escaped pipe doesn't split
     assert "``for f in $(ls | grep `echo x`)``" in md
+
+
+def test_badge_json_colours_by_band():
+    from aihealth.report import badge_json
+
+    assert json.loads(badge_json(9.5)) == {
+        "schemaVersion": 1,
+        "label": "code health",
+        "message": "9.50",
+        "color": "brightgreen",
+    }
+    assert json.loads(badge_json(6.0))["color"] == "yellow"
+    assert json.loads(badge_json(3.99))["color"] == "red"
+    none = json.loads(badge_json(None))  # nothing scored
+    assert (none["message"], none["color"]) == ("n/a", "lightgrey")
+
+
+def test_scan_badge_format(git_project, capsys):
+    assert main(["scan", str(git_project), "--format", "badge"]) == 0
+    badge = json.loads(capsys.readouterr().out)  # stdout is only the JSON
+    assert badge["schemaVersion"] == 1 and badge["label"] == "code health"
+    assert main(["scan", str(git_project / "Makefile"), "--format", "badge"]) == 0
+    assert json.loads(capsys.readouterr().out)["message"] == "10.00"

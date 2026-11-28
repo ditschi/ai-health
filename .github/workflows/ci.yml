@@ -67,3 +67,41 @@ jobs:
           test "$("$RUNNER_TEMP/venv/bin/aihealth" --version)" = "aihealth $expected"
           "$RUNNER_TEMP/venv/bin/aihealth" scan "$GITHUB_WORKSPACE/src" --fail-under 9
           "$RUNNER_TEMP/venv/bin/python" "$GITHUB_WORKSPACE/scripts/check_installed.py"
+
+  # The README's code health badge: shields.io reads the score from
+  # aihealth.json on the `badges` branch (one commit, force-pushed). Runs
+  # without `needs: test`, so the badge shows the real score even when the
+  # gate above fails. The only job with write access, and only on main.
+  badge:
+    name: code health badge
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: badge
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: python -m pip install .
+      - name: Score
+        run: aihealth scan . --format badge > "$RUNNER_TEMP/aihealth.json"
+      - name: Push to the badges branch
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          if git fetch -q origin badges 2>/dev/null &&
+             git show FETCH_HEAD:aihealth.json | cmp -s - "$RUNNER_TEMP/aihealth.json"; then
+            echo "score unchanged"; exit 0
+          fi
+          blob=$(git hash-object -w "$RUNNER_TEMP/aihealth.json")
+          tree=$(printf '100644 blob %s\taihealth.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" -m "Code health badge for $GITHUB_SHA")
+          git push -f origin "${commit}:refs/heads/badges"

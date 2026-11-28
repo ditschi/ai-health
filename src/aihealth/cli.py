@@ -11,6 +11,7 @@ from aihealth.config import ConfigError, load_config
 from aihealth.lang import SUPPORTED_LANGUAGES
 from aihealth.report import (
     FORMATS,
+    SCAN_FORMATS,
     ReportOptions,
     render_delta,
     render_file,
@@ -252,7 +253,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     scan = sub.add_parser("scan", help="score a directory tree, or a single file")
     scan.add_argument("path", nargs="?", default=".", help="directory or file (default: .)")
-    scan.add_argument("--format", choices=FORMATS, default="text")
+    scan.add_argument(
+        "--format",
+        choices=SCAN_FORMATS,
+        default="text",
+        help="badge: shields.io endpoint JSON for a README badge",
+    )
     scan.add_argument("--max-findings", type=int, default=10, help="markdown: findings listed")
     scan.add_argument("--top", type=int, default=10, help="files to list in text output")
     scan.add_argument("-v", "--verbose", action="store_true", help="list every finding")

@@ -23,6 +23,9 @@ if TYPE_CHECKING:
     from aihealth.smells import Finding
 
 FORMATS = ("text", "markdown", "json")
+SCAN_FORMATS = (*FORMATS, "badge")  # badge: shields.io endpoint JSON, scan only
+
+BADGE_COLORS = {"healthy": "brightgreen", "warning": "yellow", "alert": "red"}
 
 # after the unknown `aihealth: disable=` names in every format
 SUPPRESSION_HELP = "names as in [weights], comma-separated; a reason goes after ` -- `"
@@ -38,11 +41,22 @@ class ReportOptions:
 
 def render_scan(result: ScanResult, fmt: str, opts: ReportOptions | None = None) -> str:
     opts = opts or ReportOptions()
+    if fmt == "badge":
+        return badge_json(result.score)
     if fmt == "json":
         return json.dumps(result.to_dict(with_functions=opts.functions), indent=2)
     if fmt == "markdown":
         return scan_markdown(result, opts)
     return scan_text(result, opts)
+
+
+def badge_json(score: float | None) -> str:
+    """A shields.io endpoint badge (https://shields.io/badges/endpoint-badge):
+    the score, coloured by band; grey when nothing was scored."""
+    badge = {"schemaVersion": 1, "label": "code health", "message": "n/a", "color": "lightgrey"}
+    if score is not None:
+        badge.update(message=f"{score:.2f}", color=BADGE_COLORS[band(score)])
+    return json.dumps(badge)
 
 
 def render_delta(result: DeltaResult, fmt: str, opts: ReportOptions | None = None) -> str:
@@ -57,6 +71,8 @@ def render_delta(result: DeltaResult, fmt: str, opts: ReportOptions | None = Non
 def render_file(fs: FileScore, fmt: str, opts: ReportOptions | None = None) -> str:
     """One file's score and findings (`aihealth scan FILE`, MCP score_file)."""
     opts = opts or ReportOptions()
+    if fmt == "badge":
+        return badge_json(fs.score)
     if fmt == "json":
         return json.dumps(fs.to_dict(with_functions=opts.functions), indent=2)
     if fmt == "text":

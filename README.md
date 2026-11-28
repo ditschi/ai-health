@@ -1,6 +1,7 @@
 [![CI](https://github.com/epatel/ai-health/actions/workflows/ci.yml/badge.svg)](https://github.com/epatel/ai-health/actions/workflows/ci.yml)
 [![Audit](https://github.com/epatel/ai-health/actions/workflows/audit.yml/badge.svg)](https://github.com/epatel/ai-health/actions/workflows/audit.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/epatel/ai-health/badge)](https://scorecard.dev/viewer/?uri=github.com/epatel/ai-health)
+[![Code health](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/epatel/ai-health/badges/aihealth.json)](https://github.com/epatel/ai-health)
 
 <a href="https://claude.ai"><img src="made-with-claude.png" height="32" alt="Made with Claude"></a>
 
@@ -39,8 +40,8 @@ The clone runs whatever is checked out. Scores can change between releases (see
 **Other ways:** a global tool, or into the venv of the project you want to check:
 
 ```sh
-uv tool install "git+https://github.com/epatel/ai-health@v0.7.1"   # or: pipx install "git+..."
-.venv/bin/pip install "git+https://github.com/epatel/ai-health@v0.7.1"   # in your project
+uv tool install "git+https://github.com/epatel/ai-health@v0.7.2"   # or: pipx install "git+..."
+.venv/bin/pip install "git+https://github.com/epatel/ai-health@v0.7.2"   # in your project
 ```
 
 The examples below write `aihealth`; with a project-venv install that is `.venv/bin/aihealth`.
@@ -60,6 +61,7 @@ aihealth scan path/to/repo --format markdown --max-findings 20
 aihealth scan . --fail-under 7      # CI gate on the project score
 aihealth scan . --report            # full report in AI-HEALTH.md (renders on GitHub)
 aihealth scan . --report ai-health.html   # the same as a self-contained page for a browser
+aihealth scan . --format badge      # shields.io badge JSON: BADGE.md puts it in your README
 aihealth scan src/app.py            # one file (also: x.dart, main.rs, app.tsx, app.js, x.c, x.cpp, x.m, x.sh, bin/deploy, Makefile, CMakeLists.txt)
 ```
 
