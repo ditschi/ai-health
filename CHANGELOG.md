@@ -17,8 +17,9 @@ release here.
   writes into its output, is scored now. On the Rust, Go and Python
   corpora 50 of 1,145 skipped files are scored now, all hand-written
   (code generators and doc comments that mention "auto-generated").
-  `[scan] skip_generated = false` scores marked files too. Project scores
-  can change where such files exist.
+  `[scan] skip_generated = false` scores marked files too; together with
+  `[scan] exclude` globs it names generated code explicitly (README).
+  Project scores can change where such files exist.
 
 - **Duplication can find renamed copies** (#12). `[duplication]
   normalize = true` compares identifiers as placeholders, as literals

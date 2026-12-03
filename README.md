@@ -387,6 +387,15 @@ and so are files over 1 MB (`[scan] max_file_kb` in
 Delta reports list them as "Not scored" with the reason, and the MCP tools return an error.
 Scoring one file by hand (`aihealth scan big.py`) has no limit.
 
+To name generated code explicitly instead of detecting it, turn detection off and list the
+paths as excludes:
+
+```toml
+[scan]
+skip_generated = false                       # no marker detection
+exclude = ["gen/*", "*.pb.go", "src/api/*"]  # generated code, not scored
+```
+
 ## Configuration
 
 Optional `.aihealth.toml` at the repository root. `aihealth config [PATH]` lists every setting
