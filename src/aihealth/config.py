@@ -36,6 +36,9 @@ Example `.aihealth.toml`::
     count_error_checks = true   # score `if err != nil { return .. }` (default: false)
     test_closure_calls = ["Run"]   # `t.Run("name", func(t *testing.T) {..})`
 
+    [duplication]
+    normalize = true            # find copies with renamed identifiers too
+
     [[overrides]]               # for some files (see overrides.py); later tables win
     paths = ["tests/*", "legacy/*"]   # same matching as scan.exclude
     weights = { code_duplication = 0.25 }
@@ -149,7 +152,7 @@ DEFAULTS: dict[str, Any] = {
     # see scoring.py; calibrated in M11 (cards/code-health-model.md)
     "score": {"decay": 15.0, "symbol_cap": 4.0, "density_loc": 300.0},
     "primitive_obsession": {"min_params": 10},
-    "duplication": {"min_tokens": 50, "min_lines": 6, "cross_file": True},
+    "duplication": {"min_tokens": 50, "min_lines": 6, "cross_file": True, "normalize": False},
     # score drops up to this are ignored when no smell is new/worse: when a file
     # shrinks, its remaining smelly functions cover a bigger share of it
     "delta": {"tolerance": 0.1},
@@ -217,6 +220,8 @@ KEY_DOCS: dict[str, str] = {
     "primitive_obsession.min_params": "Minimum typed parameters in a file before the check runs.",
     "duplication.min_tokens": "Minimum tokens in a clone.",
     "duplication.min_lines": "Minimum lines in a clone.",
+    "duplication.normalize": "Also match copies with renamed identifiers (type-2 clones): "
+    "names compare as placeholders, like literals. Makefiles keep their words.",
     "duplication.cross_file": "Also find clones across files in a scan "
     "(delta compares within each file).",
     "delta.tolerance": "Score drops up to this are ignored when no smell is new or worse.",

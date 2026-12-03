@@ -405,6 +405,10 @@ primitive_obsession = 0          # 0 disables a smell
 
 [scan]
 exclude = ["legacy/*"]           # added to defaults (*.g.dart, *.freezed.dart, build/, ...)
+skip_generated = false           # also score files marked generated (default: true)
+
+[duplication]
+normalize = true                 # also find copies with renamed identifiers (default: false)
 
 [dart]
 test_closure_calls = ["group", "test", "testWidgets", "patrolTest"]
@@ -428,6 +432,12 @@ test_closure_calls = ["describe", "it", "test"]   # Kotest / Spek specs
 count_error_checks = true        # count `if err != nil { return .. }` (default: false)
 test_closure_calls = ["Run"]     # `t.Run("name", func(t *testing.T) {..})`
 ```
+
+Code Duplication compares tokens with literals collapsed (`pad(8)` matches `pad(16)`) but names
+kept, so a copy whose variables were renamed isn't reported by default. `[duplication]
+normalize = true` compares names as placeholders too (type-2 clones; keywords and operators
+still have to match). On real code that finds 1.4–2× as many duplicated functions, so
+scores drop a little; Makefiles keep their words either way.
 
 Tune weights and thresholds for some files with `[[overrides]]` tables. Every table whose
 `paths` match a file applies to it, later tables win. Paths are relative to the project root

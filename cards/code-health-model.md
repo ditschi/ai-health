@@ -142,7 +142,10 @@ closures made up thousands of lines. Resolved in M4 (next section).
     are judged by their element types, like generics.
   - LCOM4 is computed over non-constructor methods that touch at least one
     member, and needs ≥ 4 such methods.
-  - Duplication: literals normalised, identifiers kept, ≥ 50 tokens and
+  - Duplication: literals normalised, identifiers kept (`[duplication]
+    normalize = true` collapses every named leaf to its node type, so
+    renamed copies match: 1.4–2× the findings on net/http, go/types,
+    clap_builder and a Flask app, project scores 0.1–0.7 lower; #12), ≥ 50 tokens and
     ≥ 6 lines, never crossing a function boundary. Matches are found within
     a file and, in scan mode, across files (`[duplication] cross_file`).
     The finding is per function, with severity 1.0 at 6 duplicated lines

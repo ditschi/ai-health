@@ -58,7 +58,7 @@ def _clones(modules: list[Module], config: Config):
     dup = config.section("duplication")
     if not config.weight_anywhere("code_duplication"):
         return []
-    index = DuplicationIndex(min_tokens=dup["min_tokens"], min_lines=dup["min_lines"])
+    index = DuplicationIndex(dup["min_tokens"], dup["min_lines"], dup["normalize"])
     for m in modules:
         index.add(m, adapter_for(m.path, config, m.source))
     return index.clones()

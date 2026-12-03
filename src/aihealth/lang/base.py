@@ -406,9 +406,12 @@ class LanguageAdapter:
         `smells.LABELS/HINTS/EXPLANATIONS` entry and config threshold/weight."""
         return []
 
-    def tokens(self, root: Node) -> Iterator[tuple[str, int]]:
+    def tokens(self, root: Node, normalize: bool = False) -> Iterator[tuple[str, int]]:
         """(token key, 1-based line) for duplication detection: syntax-tree
-        leaves without comments; literals collapse to their node type."""
+        leaves without comments; literals collapse to their node type. With
+        ``normalize`` every named leaf (identifiers, numbers) does too, so
+        renamed copies match; keywords and operators are anonymous nodes and
+        keep their text."""
         stack = [root]
         while stack:
             n = stack.pop()
@@ -416,7 +419,7 @@ class LanguageAdapter:
                 continue
             if n.child_count == 0 or n.type in self.literal_types:
                 if n.end_byte > n.start_byte:
-                    literal = n.type in self.literal_types
+                    literal = n.type in self.literal_types or (normalize and n.is_named)
                     yield (n.type if literal else f"{n.type}:{n.text!r}"), n.start_point[0] + 1
                 continue
             stack.extend(reversed(n.children))
