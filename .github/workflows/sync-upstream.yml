@@ -1,0 +1,29 @@
+# Mirrors epatel/ai-health main and tags into this fork, as a backup.
+# This branch (sync) is the default branch, because schedules only run there;
+# main stays an exact fast-forward mirror of upstream. No force push: a
+# diverged main or a moved tag fails the run instead of being overwritten.
+# Needs secret SYNC_TOKEN: fine-grained PAT on this repo with Contents and
+# Workflows read/write (GITHUB_TOKEN may not push workflow files).
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror main and tags
+        env:
+          TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: |
+          git init -q mirror && cd mirror
+          git remote add up https://github.com/epatel/ai-health.git
+          git remote add fork "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q up +refs/heads/main:refs/remotes/up/main '+refs/tags/*:refs/tags/*'
+          git push fork refs/remotes/up/main:refs/heads/main
+          git push fork --tags
