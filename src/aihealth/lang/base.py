@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -205,10 +206,42 @@ _GENERATED_MARKERS = (
 )
 
 
+# Comments that can span lines: C-style, a Python docstring, CMake brackets.
+_BLOCK_COMMENTS = ((b"/*", b"*/"), (b'"""', b'"""'), (b"'''", b"'''"), (b"#[[", b"]]"))
+# `#` lines that are code, not comments, yet may precede a header: C
+# preprocessor directives (flex output starts with `#line`).
+_DIRECTIVE = re.compile(
+    rb"#(include|import|define|undef|if|ifdef|ifndef|elif|else|endif|line|pragma)\b"
+)
+
+
+def leading_comments(head: bytes) -> list[bytes]:
+    """The comments before the first code token: `#` and `//` lines
+    (shebang, encoding lines and Rust attributes such as `#![doc = ".."]`
+    included) and block comments. Preprocessor lines are passed over, not
+    read."""
+    comments: list[bytes] = []
+    rest = head.removeprefix(b"\xef\xbb\xbf").lstrip()
+    while rest:
+        block = next((b for b in _BLOCK_COMMENTS if rest.startswith(b[0])), None)
+        if block is not None:
+            comment, _, rest = rest[len(block[0]) :].partition(block[1])
+        elif rest.startswith((b"#", b"//")):
+            comment, _, rest = rest.partition(b"\n")
+            if _DIRECTIVE.match(comment):
+                comment = b""
+        else:
+            break
+        comments.append(comment)
+        rest = rest.lstrip()
+    return comments
+
+
 def is_generated(source: bytes) -> bool:
-    """True if the file's head carries a generated-code marker (automake,
-    CMake, protobuf, build_runner, ...). Such files are not scored."""
-    head = source[:1024].lower()
+    """True if the file's leading comments carry a generated-code marker
+    (automake, CMake, protobuf, build_runner, ...). Such files are not
+    scored. Markers in code or string literals don't count (#11)."""
+    head = b"\n".join(leading_comments(source[:1024])).lower()
     return any(marker in head for marker in _GENERATED_MARKERS)
 
 

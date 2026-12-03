@@ -252,6 +252,13 @@ names must be plain words matching `[A-Za-z0-9_][A-Za-z0-9_-]*`.
   marker (automake, CMake, qmake, "DO NOT EDIT/MODIFY", "@generated",
   "auto-generated"). This matched 27/1,766 site-packages and 23/2,912
   Flutter files, all genuinely generated.
+  Since #11 the marker must sit in the leading comments (before the
+  first code token; preprocessor lines are passed over, so flex's
+  `#line`/`#define` preamble still counts). Markers in strings or later
+  comments had skipped 50 of 1,145 marked files on the Rust, Go and
+  Python corpora, all hand-written (generators printing the marker, doc
+  comments saying "auto-generated"). `[scan] skip_generated = false`
+  turns the skip off.
 - LCOM4 counts only instance state (Python: attributes assigned as
   `self.x = ...`; Dart: non-static fields) plus method calls. Class
   constants read through `self` no longer tie methods together, which had

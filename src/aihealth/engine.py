@@ -104,6 +104,12 @@ def too_large(size: int, config: Config) -> str | None:
     return f"over scan.max_file_kb: {-(-size // 1024)} KB > {limit_kb} KB"
 
 
+def skip_as_generated(source: bytes, config: Config) -> bool:
+    """A generated file (see `is_generated`), unless `scan.skip_generated`
+    is off."""
+    return config.section("scan")["skip_generated"] and is_generated(source)
+
+
 def discover(root: Path, config: Config) -> list[str]:
     """Supported source files under root (relative posix paths), honouring
     .gitignore when root is inside a git work tree, plus config excludes."""
@@ -225,7 +231,7 @@ def scan(root: str | Path, config: Config) -> ScanResult:
         except OSError as e:
             skipped.append((rel, str(e)))
             continue
-        if is_generated(source):
+        if skip_as_generated(source, config):
             skipped.append((rel, "generated"))
             continue
         module = parse(source, rel, config)
