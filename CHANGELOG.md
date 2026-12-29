@@ -12,6 +12,9 @@ release here.
 - **Blood files are no longer left out silently** when the Blood grammar isn't
   installed. `scan` and `delta` list them as not scored, and scanning one file
   or asking for it over MCP names the missing grammar.
+- **Swift:** a comment or line break before a comma in a `let` / `var` list
+  (`let a = 1 /* x */, b = 2`) is no longer reported as syntax errors, and the
+  class around it is recognised again, so its class smells count.
 - `scripts/build_blood_grammar.py` builds the grammar from Blood 0.0.26
   instead of an older copy: far fewer false syntax errors, and practically
   the same scores. It now needs Node too.

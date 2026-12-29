@@ -9,11 +9,15 @@ Grammar quirks handled here (see cards/parser-choice.md):
 - default values are siblings of their `parameter`, not children;
 - a loop label (`outer:`) is a `statement_label` *sibling* of the loop;
 - operator precedence is unreliable (`a > b || c` nests the `||` inside
-  the comparison), so comparison nodes are transparent for conditions.
+  the comparison), so comparison nodes are transparent for conditions;
+- a comment or line break before the comma of a `let` / `var` list
+  (`let a = 1 /* x */, b = 2`) is an error that can lose the whole class:
+  `prepare` moves the comma in front of it before parsing.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from typing import ClassVar
 
@@ -342,6 +346,30 @@ def _type_leaves(t: str) -> list[str] | None:
     return [x.rstrip("?!").removeprefix("Swift.") for x in type_leaves(t, "<", ">")]
 
 
+# --- source preparation: commas the grammar can't find -----------------------------------
+
+_BLOCK_COMMENT = rb"/\*(?:[^*/]|\*(?!/)|/(?!\*)|/\*(?:[^*]|\*(?!/))*+\*/)*+\*/"  # nests once
+# strings come first, so that nothing inside one is taken for a gap
+_COMMA_AFTER_GAP = re.compile(
+    rb'(?P<string>(?P<raw>#*)"""(?s:.*?)"""(?P=raw)|(?P<hashes>#+)".*?"(?P=hashes)'
+    rb'|"(?:\\.|[^"\\\n])*+"?)'
+    rb"|(?P<gap>(?:\s|//[^\n]*+|" + _BLOCK_COMMENT + rb")++)(?P<comma>,?)"
+)
+
+
+def _comma_first(match: re.Match[bytes]) -> bytes:
+    if not match["comma"]:
+        return match[0]
+    return b"," + match["gap"]
+
+
+def prepare(source: bytes) -> bytes:
+    """``source`` with each comma that follows a gap (spaces, line breaks,
+    comments) moved in front of it. Only the gap shifts, by one byte: every other
+    token, the length and the line numbers stay as they are."""
+    return _COMMA_AFTER_GAP.sub(_comma_first, source)
+
+
 class SwiftAdapter(LanguageAdapter):
     language = "swift"
     extensions = (".swift",)
@@ -422,6 +450,9 @@ class SwiftAdapter(LanguageAdapter):
             "regex_literal",
         }
     )
+
+    def _prepare(self, source: bytes, language: str) -> bytes:
+        return prepare(source)
 
     # --- metric hooks --------------------------------------------------------------------
 

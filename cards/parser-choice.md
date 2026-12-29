@@ -172,6 +172,13 @@ type information (e.g. Primitive Obsession on inferred types).
   swift-collections 28 %. Recovery is local and the adapter scans into
   ERROR nodes for declarations, so `reports_parse_errors` stays on: a
   real syntax error in app code is worth telling an agent.
+- **Comma after a comment or line break** in a `let` / `var` list
+  (`let a = 1 /* x */, b = 2`) is an ERROR that can swallow the enclosing
+  class: its methods are still found, but without the class name and the
+  class smells. Argument, array and parameter lists are fine. `prepare` in
+  `lang/swift.py` moves the comma in front of the gap, so only the gap
+  shifts by one byte and comments (suppressions too) survive. Checked on
+  2,311 Swift files: only the file that had the error changed.
 - Coverage: 5,646 files (firebase-ios-sdk, swift-nio, swift-collections,
   TCA, vapor, SwiftLint, Alamofire, Kingfisher, IceCubesApp, fastlane,
   Flutter iOS code), 0 crashes, about 8 ms per file. 46,160 of 46,179

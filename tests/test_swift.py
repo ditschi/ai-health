@@ -9,6 +9,7 @@ from helpers import findings_of
 from aihealth.config import Config, load_config
 from aihealth.engine import scan, score_source
 from aihealth.lang import adapter_for, is_supported, parse_file, parse_source
+from aihealth.lang.swift import prepare
 from aihealth.metrics import function_metrics
 from aihealth.smells import lcom4
 
@@ -476,3 +477,53 @@ def test_view_builder_closures_add_no_cognitive_nesting():
 def test_fixture_body_cognitive():
     m = function_metrics(functions()["ProfileView.body"], adapter_for(FIXTURE))
     assert m.cognitive == 1
+
+
+@pytest.mark.parametrize(
+    "constants",
+    [
+        "a: Float = 1 /* x */, b: Float = 2",
+        "a = 1 /* x /* nested */ y */ , b = 2",
+        "a = 1 // x, y\n        , b = 2",
+        "a = 1\n        , b = 2",
+        'a = "/*" /* x */, b = "*/"',
+    ],
+)
+def test_comma_after_a_comment_or_line_break_keeps_the_class(constants):
+    src = f"final class A {{\n    static let {constants}\n    func f() {{}}\n}}\n"
+    module = parse_source(src.encode(), "a.swift")
+    assert module.error_count == 0
+    assert [c.name for c in module.classes] == ["A"]
+    (f,) = module.all_functions()
+    assert (f.qualname, f.start_line) == ("A.f", src[: src.index("func")].count("\n") + 1)
+
+
+def test_prepare_moves_only_the_comma():
+    src = b"let a = 1 /* x */, b = 2 // y\n    , c = 3\n"
+    assert prepare(src) == b"let a = 1, /* x */ b = 2, // y\n     c = 3\n"
+
+
+@pytest.mark.parametrize(
+    "src",
+    [
+        b'let a = "1 /* x */, 2"\n',
+        b'let a = #"1 " /* x */, 2"#\n',
+        b'let a = """\n  1 " /* x */\n  , 2\n  """\n',
+        b"// 1 /* x */, 2\n",
+        b"/* a // b\n */ let a = 1\n",
+        b"let a = 1, b = 2 /* x */\n",
+        b'let a = "unterminated\nlet b = 1\n',
+    ],
+)
+def test_prepare_leaves_the_rest_alone(src):
+    assert prepare(src) == src
+
+
+def test_suppression_comment_before_a_comma_still_works():
+    src = """func f(
+    a: Int, b: Int, c: Int, d: Int, e: Int // aihealth: disable=excess_arguments
+    , g: Int, h: Int
+) {}
+"""
+    names = {f.smell for f in score_source(src.encode(), "a.swift", Config()).findings}
+    assert "excess_arguments" not in names
