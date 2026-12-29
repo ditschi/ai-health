@@ -2,7 +2,7 @@
 
 Registered only when the grammar is installed (`lang/grammars.py`).
 
-Grammar notes (see cards/parser-choice.md):
+Grammar notes (see cards/blood.md):
 - `fn Line.total(l: Line)` is a method of `Line`: a `fn_item` with several
   `name` children. The type becomes a Class, as a Go receiver type does;
 - an else-if is a bare `if_expr` child, a final else a block in field `else`;

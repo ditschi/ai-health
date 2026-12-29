@@ -617,7 +617,7 @@ without lizard's 77 Compose-nesting findings: Deep Nesting fires once
 
 ## Blood (M24)
 
-Off until its grammar is available (parser-choice card has the reason).
+Off until its grammar is installed.
 Calibrated with `calibrate.py --only blood:` without `*_tests.blood`;
 `.blood` files only. The language is written in itself, so its compiler is
 one of the corpora.

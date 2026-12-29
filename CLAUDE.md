@@ -67,6 +67,7 @@ The first two are long and have a section per language: list their `##` headings
 - [standing-defaults](cards/standing-defaults.md) — creating venvs, adding dependencies, or adding/changing database tables
 
 ### Reference
+- [blood](cards/blood.md) — touching Blood (`.blood`) support, checking whether its grammar needs an update or updating it, a Blood file that isn't scored, or moving to a tree-sitter-language-pack that ships it
 - [milestone-history](cards/milestone-history.md) — adding a language, asking why a language's rule exists or who decided it, or finishing a milestone (its row moves there)
 - [calibration-corpora](cards/calibration-corpora.md) — calibrating, or proving a change leaves other languages' scores identical (snapshot corpora, env vars)
 
