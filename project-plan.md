@@ -91,10 +91,10 @@ Status: `todo` / `wip` / `done`.
 
 ## Current state / handoff
 
-Released: 0.8.1 (2026-12-04). Earlier handoffs are in
+Released: 0.9.0 (2026-12-29). Earlier handoffs are in
 `cards/milestone-history.md`, user-visible changes in `CHANGELOG.md`.
 
-**2026-12-23.** Reassessment; unreleased, planned as 0.9.0 (verdicts
+**2026-12-23.** Reassessment, released as 0.9.0 (verdicts
 differ): new suppressions and broken syntax no longer count as
 improvements, the hooks report an invalid config, and the delta gate is
 calibrated on real commits (`[delta] min_regression`, scoring card).
@@ -104,7 +104,7 @@ cost (scoring card), and the false alarm it found (rows of `parametrize`
 tables as duplicates) is fixed. 2026-12-29: Blood adapter (M24), off until
 tree-sitter-language-pack has a release with its grammar. The pack's 2.x
 breaks the API, drops Intel Macs and updates the Swift grammar, so moving
-needs snapshots and calibration. Next: release 0.9.0.
+needs snapshots and calibration.
 
 **What exists:** every language in the goal, 13 generic smells plus Makefile
 `missing_phony`, calibrated on 127 corpora plus distribution checks on

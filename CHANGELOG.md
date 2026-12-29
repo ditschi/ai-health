@@ -7,11 +7,8 @@ Saved scans record the version (`scan.tool_version`), and `aihealth
 history` notes when it changes, so a score jump can be traced to a
 release here.
 
-## Unreleased
+## 0.9.0 (2026-12-29)
 
-- **Blood (`.blood`), off for now.** The adapter is in place, but the grammar
-  pack aihealth uses doesn't ship a Blood grammar yet. `.blood` files are
-  scored only where a `tree_sitter_blood` module is installed.
 - **`delta` finds code copied from other files.** The hooks,
   `review_changes`, `preview_change` and `aihealth delta` report a function
   that repeats code elsewhere in the project, also in files the change
@@ -31,7 +28,6 @@ release here.
   `min_regression = 0` fails on any regression that isn't outweighed, as
   before. The default `[delta] tolerance` is now 0.25 (was 0.1). JSON:
   `regression` per file.
-
 - **`delta` no longer counts a hidden smell as fixed.** Adding an
   `aihealth: disable=` comment used to give IMPROVED. The smell is now left
   out on both sides and the suppression is reported (JSON:
@@ -43,6 +39,9 @@ release here.
   `config_changed`).
 - **The Claude Code hooks report an invalid `.aihealth.toml`** instead of
   silently checking nothing.
+- **Blood (`.blood`), off for now.** The adapter is in place, but the grammar
+  pack aihealth uses doesn't ship a Blood grammar yet. `.blood` files are
+  scored only where a `tree_sitter_blood` module is installed.
 
 ## 0.8.1 (2026-12-04)
 
