@@ -21,7 +21,7 @@ from aihealth.compare import compare, render_comparison
 from aihealth.config import DEFAULT_THRESHOLDS, DEFAULT_WEIGHTS, Config, ConfigError, load_config
 from aihealth.delta import DeltaResult, delta_for_contents, delta_in_project, run_delta
 from aihealth.engine import project_path, scan, score_source, too_large
-from aihealth.lang import SUPPORTED_LANGUAGES, is_supported
+from aihealth.lang import is_supported, unsupported_message
 from aihealth.report import ReportOptions, render_delta, render_file, render_scan
 from aihealth.smells import EXPLANATIONS, HINTS, LABELS
 
@@ -106,7 +106,7 @@ def score_file(
     _check_size(rel, absolute.stat().st_size, config)
     fs = score_source(absolute.read_bytes(), rel, config)
     if fs is None:
-        raise ToolInputError(f"unsupported file type (supported: {SUPPORTED_LANGUAGES}): {rel}")
+        raise ToolInputError(unsupported_message(rel))
     return render_file(fs, output, _options(max_findings))
 
 
@@ -125,7 +125,7 @@ def preview_change(
     before = absolute.read_bytes() if absolute.is_file() else None
     after = content.encode()
     if not is_supported(rel, after):
-        raise ToolInputError(f"unsupported file type (supported: {SUPPORTED_LANGUAGES}): {rel}")
+        raise ToolInputError(unsupported_message(rel))
     _check_size(rel, max(len(after), len(before or b"")), config)
     if (root / ".git").exists():
         fd = delta_in_project(root, rel, after, config)

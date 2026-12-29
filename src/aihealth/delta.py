@@ -42,7 +42,7 @@ from aihealth.engine import (
     without_smells,
 )
 from aihealth.gitutil import ChangedFile, Revisions
-from aihealth.lang import is_supported, may_be_script
+from aihealth.lang import is_supported, may_be_script, missing_grammar
 from aihealth.model import Module
 from aihealth.scoring import FileScore, suppressions_json
 from aihealth.smells import Finding
@@ -366,7 +366,8 @@ def _skip_reason(ch: ChangedFile, config: Config) -> str | None:
     if ch.status == "deleted":
         return ""  # removing code never degrades health
     if not is_supported(ch.path) and not may_be_script(ch.path):
-        return ""  # extensionless files are checked by content in _read
+        # extensionless files are checked by content in _read
+        return "" if is_excluded(ch.path, config.excludes) else missing_grammar(ch.path) or ""
     if is_excluded(ch.path, config.excludes):
         return "excluded"
     return None

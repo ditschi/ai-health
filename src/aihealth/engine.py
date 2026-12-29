@@ -14,7 +14,7 @@ from pathlib import Path
 from aihealth import gitutil
 from aihealth.config import Config
 from aihealth.duplication import Clone, DuplicationIndex
-from aihealth.lang import adapter_for, file_head, is_supported, may_be_script
+from aihealth.lang import adapter_for, file_head, is_supported, may_be_script, missing_grammar
 from aihealth.lang.base import is_generated
 from aihealth.metrics import function_metrics
 from aihealth.model import Module
@@ -130,14 +130,23 @@ def discover(root: Path, config: Config) -> list[str]:
     return _discover(root, config)[0]
 
 
-def _discover(root: Path, config: Config) -> tuple[list[str], list[str]]:
-    """(files to score, supported-looking symlinks pointing out of root):
-    those are never read, only reported."""
+def _discover(root: Path, config: Config) -> tuple[list[str], list[tuple[str, str]]]:
+    """(files to score, files left out with the reason): symlinks pointing
+    out of root, which are never read, and languages without their grammar."""
     files = _candidates(root, config)
     inside = [rel for rel in files if gitutil.within_root(root, rel)]
     outside = sorted(set(files) - set(inside))
     wanted = sorted(rel for rel in inside if _wanted(root, rel, config))
-    return wanted, [rel for rel in outside if is_supported(rel)]
+    return wanted, _outside(outside) + _without_grammar(inside, config)
+
+
+def _outside(files: list[str]) -> list[tuple[str, str]]:
+    return [(rel, "symlink outside the project") for rel in files if is_supported(rel)]
+
+
+def _without_grammar(files: Iterable[str], config: Config) -> list[tuple[str, str]]:
+    found = ((rel, missing_grammar(rel)) for rel in sorted(files))
+    return [(rel, why) for rel, why in found if why and not is_excluded(rel, config.excludes)]
 
 
 def _candidates(root: Path, config: Config) -> list[str]:
@@ -327,10 +336,10 @@ def project_sources(
 def _worktree_sources(
     root: Path, config: Config, skipped: list[tuple[str, str]]
 ) -> Iterator[tuple[str, bytes]]:
-    """(path, content) of the files `discover` picks; unreadable files and
-    symlinks out of the project go to ``skipped``."""
-    wanted, outside = _discover(root, config)
-    skipped.extend((rel, "symlink outside the project") for rel in outside)
+    """(path, content) of the files `discover` picks; the files it
+    leaves out and unreadable ones go to ``skipped``."""
+    wanted, left_out = _discover(root, config)
+    skipped.extend(left_out)
     for rel in wanted:
         try:
             yield rel, (root / rel).read_bytes()
@@ -344,7 +353,7 @@ def _revision_sources(
     """(path, content) of the files under ``root`` that `discover` would pick
     at commit ``rev``, read from git in one batch."""
     entries, outside = _follow_links(root, gitutil.tree_files(root, rev))
-    skipped.extend((rel, "symlink outside the project") for rel in outside if is_supported(rel))
+    skipped.extend(_outside(outside) + _without_grammar(entries, config))
     candidates = _blob_candidates(entries, config)
     blobs = gitutil.read_blobs(root, [entries[rel].oid for rel in candidates])
     for rel in candidates:

@@ -59,6 +59,11 @@ SUPPORTED_LANGUAGES = (
     "shell scripts (bash, zsh), Makefiles and CMake"
 ) + (" (and Blood)" if BloodAdapter in ADAPTERS else "")
 
+# extensions of languages that are off because their grammar isn't installed
+_NO_GRAMMAR = {
+    ext: "Blood: grammar not installed" for ext in BloodAdapter.extensions if ext not in _BY_EXT
+}
+
 # An extensionless file starting with a sh/bash/dash/ksh/zsh shebang is a
 # shell script (`bin/deploy`, rbenv's `libexec/rbenv-init`), and so is a zsh
 # completion or autoload function (`_docker`: `#compdef docker`). One with a
@@ -103,6 +108,19 @@ def is_supported(path: str | Path, head: bytes | None = None) -> bool:
     """Does any adapter handle this file (by exact name or extension, or for
     an extensionless file by the shebang in ``head``, its first bytes)?"""
     return _adapter_class(path, head) is not None
+
+
+def missing_grammar(path: str | Path) -> str | None:
+    """Why a file in a language aihealth knows can't be scored here, or None."""
+    return _NO_GRAMMAR.get(Path(path).suffix.lower())
+
+
+def unsupported_message(path: str | Path) -> str:
+    """What to tell someone who asked for a file that can't be scored."""
+    reason = missing_grammar(path)
+    if reason is not None:
+        return f"can't score {path}: {reason} (README, Blood)"
+    return f"unsupported file type: {path} (supported: {SUPPORTED_LANGUAGES})"
 
 
 def is_supported_file(path: str | Path) -> bool:

@@ -109,17 +109,14 @@ def _scan_file(path: Path, args: argparse.Namespace) -> int:
     """Score one file on its own (duplication within the file only), with
     the config of the project it belongs to."""
     from aihealth.engine import ScanResult, project_path, score_source, skip_as_generated
-    from aihealth.lang import is_supported_file
+    from aihealth.lang import is_supported_file, unsupported_message
 
     if args.save:
         print("error: --save needs a directory (one file is not a project scan)", file=sys.stderr)
         return 2
     root, rel = project_path(path)
     if not is_supported_file(path):
-        print(
-            f"unsupported file type: {rel} (supported: {SUPPORTED_LANGUAGES})",
-            file=sys.stderr,
-        )
+        print(unsupported_message(rel), file=sys.stderr)
         return 2
     try:
         config = load_config(root, args.config)

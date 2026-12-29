@@ -9,6 +9,9 @@ release here.
 
 ## Unreleased
 
+- **Blood files are no longer left out silently** when the Blood grammar isn't
+  installed. `scan` and `delta` list them as not scored, and scanning one file
+  or asking for it over MCP names the missing grammar.
 - `scripts/build_blood_grammar.py` builds the grammar from Blood 0.0.26
   instead of an older copy: far fewer false syntax errors, and practically
   the same scores. It now needs Node too.

@@ -27,9 +27,11 @@ export PYTHONPATH=~/blood-grammar
 aihealth --help | grep -c Blood    # 0 = still off
 ```
 
-- **When off, a directory scan leaves `.blood` files out without a word**, so
-  a Blood project can score a misleading 10.00. Scanning one `.blood` file
-  does say "unsupported file type". Check `PYTHONPATH` before trusting a score.
+- When off, `scan` and `delta` list `.blood` files as "not scored: Blood:
+  grammar not installed" (`missing_grammar` in `lang/__init__.py`), but the
+  score covers only the other files. **aihealth 0.9.0 leaves them out without a
+  word**, so a Blood project can score a misleading 10.00 there. The hooks stay
+  silent about Blood files either way.
 - Hooks and the MCP server get `PYTHONPATH` from the process that started
   Claude Code. `/restart` keeps the old environment: quit, and start it from a
   shell that has the variable.
@@ -154,7 +156,7 @@ dependency bump, and a `tree_sitter_blood` module is then ignored.
    to accept that or wait.
 3. Run steps 4-6 above with the pack's grammar and no `PYTHONPATH`.
 4. Remove what was temporary: `_MODULES` and its use in `grammars.py`, the
-   condition in `ADAPTERS`, the "(and Blood)" suffix, the `needs_grammar`
+   condition in `ADAPTERS`, `_NO_GRAMMAR` and `missing_grammar`, the "(and Blood)" suffix, the `needs_grammar`
    skips, the build script, and the "switched off" text in README.
 5. Add Blood to the language lists (README, AGENT-INSTALL, CLAUDE.md, project
    plan, MCP instructions), write the CHANGELOG line, bump the minor version.

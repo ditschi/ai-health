@@ -6,8 +6,13 @@ it is installed (`scripts/build_blood_grammar.py`)."""
 from pathlib import Path
 
 import pytest
-from helpers import check_base_types, findings_of, metric_table
+from helpers import check_base_types, findings_of, git, metric_table
 
+from aihealth import lang, mcp_server
+from aihealth.cli import main
+from aihealth.config import Config
+from aihealth.delta import run_delta
+from aihealth.engine import scan
 from aihealth.lang import adapter_for, grammars, is_supported, parse_file, parse_source
 from aihealth.lang.base import iter_nodes
 from aihealth.metrics import function_metrics
@@ -44,6 +49,74 @@ def test_grammar_comes_from_the_pack_or_a_module(monkeypatch):
     monkeypatch.setitem(grammars._MODULES, "blood", "no_such_module")
     assert not grammars.is_available("blood")
     assert not grammars.is_available("klingon")
+
+
+NOT_SCORED = "Blood: grammar not installed"
+
+
+@pytest.fixture
+def no_grammar(monkeypatch):
+    """As in an installation without the grammar, also where there is one."""
+    monkeypatch.delitem(lang._BY_EXT, ".blood", raising=False)
+    monkeypatch.setitem(lang._NO_GRAMMAR, ".blood", NOT_SCORED)
+
+
+@pytest.fixture
+def project(tmp_path):
+    """One committed Python file and two Blood files, one of them excluded."""
+    (tmp_path / "vendored").mkdir()
+    (tmp_path / "app.py").write_text("def f():\n    return 1\n")
+    (tmp_path / "main.blood").write_text("fn main() { g() }\n")
+    (tmp_path / "vendored/lib.blood").write_text("fn lib() { g() }\n")
+    (tmp_path / ".aihealth.toml").write_text('[scan]\nexclude = ["vendored/*"]\n')
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "x")
+    return tmp_path
+
+
+def excluding_config() -> Config:
+    config = Config()
+    config.data["scan"]["exclude"] = ["vendored/*"]
+    return config
+
+
+def test_scan_reports_files_without_a_grammar(project, no_grammar, capsys):
+    assert main(["scan", str(project)]) == 0
+    out = capsys.readouterr().out
+    assert f"not scored: 1 file(s) (1 {NOT_SCORED}; --format json lists them)" in out
+
+
+def test_scan_at_a_revision_reports_them_too(project, no_grammar):
+    result = scan(project, excluding_config(), "HEAD")
+    assert result.skipped == [("main.blood", NOT_SCORED)]
+
+
+def test_delta_reports_changed_files_without_a_grammar(project, no_grammar):
+    for name in ("main.blood", "vendored/lib.blood"):
+        (project / name).write_text("fn changed() { g() }\n")
+    result = run_delta(project, excluding_config())
+    assert result.skipped == [("main.blood", NOT_SCORED)]
+
+
+def test_scanning_one_file_names_the_missing_grammar(project, no_grammar, capsys):
+    assert main(["scan", str(project / "main.blood")]) == 2
+    assert NOT_SCORED in capsys.readouterr().err
+
+
+def test_mcp_tools_name_the_missing_grammar(project, no_grammar):
+    path = str(project / "main.blood")
+    with pytest.raises(mcp_server.ToolInputError, match=NOT_SCORED):
+        mcp_server.score_file(path)
+    with pytest.raises(mcp_server.ToolInputError, match=NOT_SCORED):
+        mcp_server.preview_change(path, "fn main() { h() }\n")
+
+
+@needs_grammar
+def test_nothing_is_reported_with_the_grammar(project):
+    result = scan(project, excluding_config())
+    assert [f.path for f in result.files] == ["app.py", "main.blood"]
+    assert result.skipped == []
 
 
 # --- the grammar ----------------------------------------------------------------------
