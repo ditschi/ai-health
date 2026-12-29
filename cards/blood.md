@@ -131,6 +131,7 @@ release and is the pinned one; pack 2.3.0 had no Blood.
    import sys
    from pathlib import Path
    from aihealth.lang import parse_file
+
    files = [p for p in Path(sys.argv[1]).rglob("*.blood") if p.is_file()]
    print(len(files), "files, with syntax errors:", sum(parse_file(p).error_count > 0 for p in files))
    ```
