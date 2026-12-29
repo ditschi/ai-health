@@ -9,8 +9,8 @@ Grammar notes (see cards/parser-choice.md):
 - `let PAT = EXPR else { ... }` is scored like Swift `guard` (one IF);
 - `{ x => ... }` is a `block` with a header, `|x| ...` a `closure`;
 - parentheses are a one-element `tuple_expr` inside a `primary`;
-- a trailing closure without parentheses (`xs.map { x => ... }`) parses as
-  two statements. The closure is still counted.
+- the block of `retry() { ... }` and `xs.map { x => ... }` is the body of a
+  `call_block_expr`.
 """
 
 from __future__ import annotations

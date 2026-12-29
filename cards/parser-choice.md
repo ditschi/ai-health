@@ -615,20 +615,24 @@ type information (e.g. Primitive Obsession on inferred types).
   `tree-sitter-blood` (a third-party fork, first published 2026-12-28, no
   macOS wheels). Anyone who installs that package does switch Blood on, with
   a grammar that wasn't calibrated.
-- `scripts/build_blood_grammar.py` builds the official grammar
-  (`anomalyco/tree-sitter-blood`, generated from `editors/tree-sitter` in the
-  language repo) at the commit the pack's main branch pins. That mirror lags
-  the language repo's own `grammar.js`.
+- `scripts/build_blood_grammar.py` builds the grammar in the Blood repo
+  (`editors/tree-sitter`) at release v0.0.26. The repo has no generated
+  parser, so the script runs tree-sitter CLI 0.25.3 (Blood's own version,
+  pinned by checksum).
+- The generated mirror `anomalyco/tree-sitter-blood`, which the pack's main
+  branch pins, is older (2026-12-22): it rejects `let assert` and splits
+  `xs.map { x => .. }` into two statements. On the same files it has 124 with
+  syntax errors, v0.0.26 has 3. Calibration scores differ by at most 0.001,
+  so a pack release with the mirror changes little, but
+  `test_syntax_that_older_grammars_reject` will fail.
 - Coverage: 6,832 files (the language repo, which holds the self-hosted
-  compiler, and 10 other projects), 189,442 bodies, none missed, 0 crashes.
-  1.8 % of files have syntax errors, nearly all in the language repo.
+  compiler, and 10 other projects), 190,119 bodies, none missed, 0 crashes.
 - A function's dotted name is several `name` children (dots included as
   anonymous nodes). A capitalised second-to-last part is a type, otherwise
   it's a namespace.
 - An else-if is an `if_expr` child without a field; the final else has field
   `else`; `let ... else` has field `otherwise`.
 - Closures: `{ x => .. }` is a `block` whose second child is `block_params`,
-  `=>` or `(`; `|x| ..` a `closure`; `f() { .. }` a `call_block_expr`.
-  `xs.map { x => .. }` without parentheses parses as two statements, with no
-  error; the closure still counts.
+  `=>` or `(`; `|x| ..` a `closure`; `f() { .. }` and `xs.map { x => .. }`
+  a `call_block_expr`.
 - `@extern(..)` as a body is an `attribute`: no code, not a unit.

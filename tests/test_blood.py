@@ -63,6 +63,16 @@ def test_node_types():
     assert set(NODE_TYPES.split()) <= {n.type for n in iter_nodes(module.root)}
 
 
+@needs_grammar
+def test_syntax_that_older_grammars_reject():
+    """Grammars before Blood 0.0.26 fail on `let assert` and split a call
+    with a bare trailing closure into two statements."""
+    src = b"fn f() {\n let assert .Ok(v) = try g()\n xs.each { y => h(y) }\n}\n"
+    module = parse_source(src, "x.blood")
+    assert module.error_count == 0
+    assert "call_block_expr" in {n.type for n in iter_nodes(module.root)}
+
+
 # --- extraction -----------------------------------------------------------------------
 
 FIXTURE_UNITS = """

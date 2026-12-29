@@ -7,6 +7,12 @@ Saved scans record the version (`scan.tool_version`), and `aihealth
 history` notes when it changes, so a score jump can be traced to a
 release here.
 
+## Unreleased
+
+- `scripts/build_blood_grammar.py` builds the grammar from Blood 0.0.26
+  instead of an older copy: far fewer false syntax errors, and practically
+  the same scores. It now needs Node too.
+
 ## 0.9.0 (2026-12-29)
 
 - **`delta` finds code copied from other files.** The hooks,

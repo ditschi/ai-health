@@ -35,7 +35,7 @@ When a milestone finishes, move its row, decisions and handoff here.
 | M21 | Go adapter | done | `.go` scored (receiver types as classes, named func values and `t.Run` subtests as units, error propagation exempt), 137,188 of 137,189 bodies on 10.6k files, calibrated on 14 corpora |
 | M22 | Java adapter | done | `.java` scored (records, sealed types, pattern switches, anonymous-class and enum-constant methods as units, accessors left out of cohesion), Java 25 syntax rewritten before parsing, 100 % of 390k bodies on 32k files, calibrated on 12 corpora |
 | M23 | Kotlin adapter | done | `.kt` scored (extensions, objects and companions, accessors, named lambdas, Kotest closures as units; Compose layout lambdas add no nesting, capitalised calls feed widget depth; defaulted params count half), 100 % of 62k bodies on 9.1k files, calibrated on 11 corpora |
-| M24 | Blood adapter | done, off | `.blood` scored where its grammar is installed (companion functions as methods of their type, traits/impls/services/layers as classes, tests as units), 100 % of 189k bodies on 6.8k files, calibrated on 13 corpora; waits for tree-sitter-language-pack to ship the grammar |
+| M24 | Blood adapter | done, off | `.blood` scored where its grammar is installed (companion functions as methods of their type, traits/impls/services/layers as classes, tests as units), 100 % of 190k bodies on 6.8k files, calibrated on 13 corpora; waits for tree-sitter-language-pack to ship the grammar |
 
 ## Decisions per language
 

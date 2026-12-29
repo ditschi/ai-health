@@ -242,7 +242,7 @@ aihealth isn't installed there; for a global install see [AGENT-INSTALL.md](AGEN
 Support for [Blood](https://github.com/anomalyco/blood) is written but switched off: no release
 of `tree-sitter-language-pack` that aihealth can use includes its grammar yet. `.blood` files are
 scored once a `tree_sitter_blood` Python module is importable. To try it, build one from the
-official grammar (needs git and a C compiler) and put it on `PYTHONPATH`:
+official grammar (needs git, curl, Node and a C compiler) and put it on `PYTHONPATH`:
 
 ```sh
 .venv/bin/python scripts/build_blood_grammar.py ~/blood-grammar
