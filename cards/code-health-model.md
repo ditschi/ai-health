@@ -615,6 +615,45 @@ detekt/lizard prototype flagged (large screens, a connection controller),
 without lizard's 77 Compose-nesting findings: Deep Nesting fires once
 (detekt's NestedBlockDepth: 2).
 
+## Blood (M24)
+
+Off until its grammar is available (parser-choice card has the reason).
+Calibrated with `calibrate.py --only blood:` without `*_tests.blood`;
+`.blood` files only. The language is written in itself, so its compiler is
+one of the corpora.
+
+| Corpus | kind | kLoC | project |
+|---|---|---:|---:|
+| batatui | lib | 6.5 | 7.7 |
+| dormer | lib | 3.1 | 7.1 |
+| blood-native | lib | 8.0 | 6.8 |
+| dora | lib | 12.2 | 5.1 |
+| std | lib | 207.7 | 4.8 |
+| pkg/http | lib | 64.9 | 4.4 |
+| pkg/regex | lib | 26.4 | 4.1 |
+| bloodtest | lib | 12.0 | 2.8 |
+| BloodDB | complex | 7.0 | 6.4 |
+| pkg/ui | complex | 64.6 | 4.6 |
+| oplusplus | complex | 33.4 | 4.1 |
+| compiler | complex | 646.9 | 4.0 |
+| bloodpdf | complex | 55.0 | 2.7 |
+
+**The libraries miss the usual target (project about 8), and nothing was
+exempted for it.** The code is dense: 28-40 cyclomatic points per 100 body
+lines, against 13-26 in gin, cobra and Go's encoding/json. The penalty is
+mostly branching (cyclomatic and cognitive complexity, bumpy road, brain
+methods) in every corpus. Two idioms were tested by not counting them:
+guards (`let .. else { return }`) are 0-4 % of cognitive points and one-line
+`catch` arms 1-2 %; dropping both raises scores by 0.03-0.10. The language is
+weeks old, so there is no well-regarded library to anchor on yet: look again
+when there is.
+
+Decisions: tests are units and not left out by default (1 of 668 non-test
+files has inline tests); each `catch` arm is a catch (most blocks have one);
+`if` as a value is a branch, as in Rust; `??`, `?` and `provide` add nothing;
+`fork { }` nests like a closure; parameters with a default count half, as in
+Kotlin; traits, services and layers aren't judged for cohesion.
+
 ## TypeScript (M15)
 
 Units and grammar notes are in the parser card. **What counts as a

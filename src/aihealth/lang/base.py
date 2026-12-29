@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from tree_sitter import Node
-from tree_sitter_language_pack import get_parser
 
+from aihealth.lang.grammars import load_parser
 from aihealth.metrics import Role
 from aihealth.model import Class, Function, Module
 
@@ -458,8 +458,8 @@ class LanguageAdapter:
     grammars: ClassVar[tuple[str, ...]] = ()
 
     def __init__(self) -> None:
-        self._parser = get_parser(self.language)
-        self._parsers = {self.language: self._parser} | {g: get_parser(g) for g in self.grammars}
+        self._parser = load_parser(self.language)
+        self._parsers = {self.language: self._parser} | {g: load_parser(g) for g in self.grammars}
 
     def parse(self, source: bytes, path: str = "<memory>") -> Module:
         language = self._grammar_for(source, path)  # a key of _parsers

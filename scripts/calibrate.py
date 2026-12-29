@@ -81,6 +81,10 @@ JAVA = Path(os.environ.get("AIHEALTH_JAVA_CORPORA", Path.home() / "Development/j
 # shallow clones of the Kotlin repos below, in one directory
 KOTLIN = Path(os.environ.get("AIHEALTH_KOTLIN_CORPORA", Path.home() / "Development/kotlin-corpora"))
 
+# a clone of anomalyco/blood (the language is written in itself, so its
+# compiler is a corpus too) and of the independent repos below, in one directory
+BLOOD = Path(os.environ.get("AIHEALTH_BLOOD_CORPORA", Path.home() / "Development/blood-corpora"))
+
 # (name, path, expectation) - "lib": well-regarded library code, expected mostly
 # healthy; "complex": large, inherently complex code, expected lower.
 CORPORA = [
@@ -224,6 +228,19 @@ CORPORA = [
     ("kt:ktor", KOTLIN / "ktor", "complex"),
     ("kt:detekt", KOTLIN / "detekt", "complex"),
     ("kt:mihon", KOTLIN / "mihon", "complex"),
+    ("blood:std", BLOOD / "blood/std", "lib"),
+    ("blood:pkg-http", BLOOD / "blood/pkg/http", "lib"),
+    ("blood:pkg-regex", BLOOD / "blood/pkg/regex", "lib"),
+    ("blood:batatui", BLOOD / "batatui", "lib"),
+    ("blood:blood-native", BLOOD / "blood-native", "lib"),
+    ("blood:dora", BLOOD / "dora", "lib"),
+    ("blood:dormer", BLOOD / "dormer", "lib"),
+    ("blood:bloodtest", BLOOD / "bloodtest", "lib"),
+    ("blood:compiler", BLOOD / "blood/compiler", "complex"),
+    ("blood:pkg-ui", BLOOD / "blood/pkg/ui", "complex"),
+    ("blood:BloodDB", BLOOD / "BloodDB", "complex"),
+    ("blood:bloodpdf", BLOOD / "bloodpdf", "complex"),
+    ("blood:oplusplus", BLOOD / "oplusplus", "complex"),
 ]
 
 
@@ -330,6 +347,9 @@ KOTLIN_EXCLUDES = [
     "*/build/*",
 ]
 
+# Blood repos: tests sit next to the code (`*_tests.blood`)
+BLOOD_EXCLUDES = ["*_tests.blood", "tests/*", "*/tests/*", "examples/*", "bench/*"]
+
 
 def corpus_config(name: str) -> Config:
     config = Config()
@@ -347,6 +367,8 @@ def corpus_config(name: str) -> Config:
         config.data["scan"]["exclude"] = list(JAVA_EXCLUDES)
     elif name.startswith("kt:"):
         config.data["scan"]["exclude"] = list(KOTLIN_EXCLUDES)
+    elif name.startswith("blood:"):
+        config.data["scan"]["exclude"] = list(BLOOD_EXCLUDES)
     return config
 
 

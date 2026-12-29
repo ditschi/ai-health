@@ -1,0 +1,71 @@
+namespace shop.cart
+
+/// A line item.
+pub struct Line {
+    sku: str
+    qty: u64 = 1
+    note: Option<str> = .None
+}
+
+pub enum Failure {
+    Empty
+    Refused { code: u64 }
+}
+
+pub trait Priced {
+    fn price(self: Self) -> u64
+    fn label(self: Self) -> str { "item" }
+}
+
+impl Priced for Line {
+    fn price(self: Self) -> u64 { self.qty * 3 }
+}
+
+pub service Store {
+    fn load(id: u64) -> Line fails { Failure }
+}
+
+pub layer MemStore: Store {
+    let seed = 7
+    fn load(id: u64) -> Line fails { Failure } {
+        if id == 0 { fail .Empty }
+        Line { sku: "x", qty: seed }
+    }
+}
+
+pub fn Line.new(sku: str, qty: u64 = 1) -> Line { Line { sku: sku, qty: qty } }
+
+pub fn Line.total(l: Line, rate: u64) -> u64 {
+    l.qty * rate
+}
+
+// a namespace, not a type, before the dot
+pub fn text.shorten(s: str) -> str = s
+
+fn native_len(s: str) -> u64 = @extern("strlen")
+
+pub fn sum_even(xs: Vec<u64>, mut log: Vec<str>) -> u64 needs { Store } fails { Failure } {
+    let total: u64 = 0
+    for x in xs {
+        if x % 2 == 0 && x > 0 {
+            total += x
+        } else if x == 1 {
+            log.push("one")
+        } else {
+            log.push("odd")
+        }
+    }
+    let .Some(first) = xs.get_view(0) else { return 0 }
+    let line = Store.load(first) catch { .Empty => Line.new("none") }
+    let doubled = [n * 2 for n in xs if n > 1]
+    let kept = doubled.filter({ n => n > line.qty })
+    match kept.len() {
+        0 => total
+        1 if total > 3 => 1
+        _ => kept.fold(0, |a, b| a + b)
+    }
+}
+
+test "sums only the even numbers" {
+    assert sum_even([1, 2, 4], mut []) == 6
+}

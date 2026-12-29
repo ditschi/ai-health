@@ -8,7 +8,9 @@ from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from aihealth.lang import grammars
 from aihealth.lang.base import LanguageAdapter
+from aihealth.lang.blood import BloodAdapter
 from aihealth.lang.cfamily import CFamilyAdapter
 from aihealth.lang.cmake import CMakeAdapter
 from aihealth.lang.dart import DartAdapter
@@ -43,6 +45,8 @@ ADAPTERS: tuple[type[LanguageAdapter], ...] = (
     GoAdapter,
     JavaAdapter,
     KotlinAdapter,
+    # off until its grammar is installed: the language pack doesn't ship it yet
+    *([BloodAdapter] if grammars.is_available("blood") else []),
 )
 
 _BY_EXT = {ext: cls for cls in ADAPTERS for ext in cls.extensions}
@@ -53,7 +57,7 @@ SUPPORTED_EXTENSIONS = frozenset(_BY_EXT)
 SUPPORTED_LANGUAGES = (
     "Python, Dart, Swift, Rust, Go, Java, Kotlin, TypeScript, JavaScript, C, C++, Objective-C(++), "
     "shell scripts (bash, zsh), Makefiles and CMake"
-)
+) + (" (and Blood)" if BloodAdapter in ADAPTERS else "")
 
 # An extensionless file starting with a sh/bash/dash/ksh/zsh shebang is a
 # shell script (`bin/deploy`, rbenv's `libexec/rbenv-init`), and so is a zsh

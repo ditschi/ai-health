@@ -237,6 +237,24 @@ aihealth isn't installed there; for a global install see [AGENT-INSTALL.md](AGEN
   grammar yet, nor are type annotations before varargs or array brackets
   (`Object @Nullable ... args`); the adapter rewrites them before parsing.
 
+## Blood
+
+Support for [Blood](https://github.com/anomalyco/blood) is written but switched off: no release
+of `tree-sitter-language-pack` that aihealth can use includes its grammar yet. `.blood` files are
+scored once a `tree_sitter_blood` Python module is importable. To try it, build one from the
+official grammar (needs git and a C compiler) and put it on `PYTHONPATH`:
+
+```sh
+.venv/bin/python scripts/build_blood_grammar.py ~/blood-grammar
+PYTHONPATH=~/blood-grammar .venv/bin/aihealth scan PATH
+```
+
+Functions, tests and the functions of traits, impls, services and layers are scored.
+`fn Line.total(l: Line)` counts as a method of `Line`, and the receiver isn't counted as an
+argument. `let … else` counts as one branch, each `catch` arm as a catch, and parameters with a
+default count half. Blood is pre-alpha, so newer syntax than the grammar knows can show up as
+syntax errors.
+
 ## Kotlin
 
 `*.kt` files are scored with the generic smells. Gradle scripts (`*.kts`) are not scored yet.

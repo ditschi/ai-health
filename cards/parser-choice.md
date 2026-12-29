@@ -601,3 +601,34 @@ type information (e.g. Primitive Obsession on inferred types).
 - Not understood by the zsh grammar: short forms `if [[ x ]] { ... }`,
   `while x { ... }`, `}` right after a command without `;` (`{ echo }`
   inside a function), `[[ $a == (x|y)* ]]`.
+
+## Blood (M24)
+
+- **Not in the language pack we pin** (1.25), nor in 2.3.0; the pack's main
+  branch lists it. So `lang/grammars.py` also accepts a `tree_sitter_blood`
+  module, and `BloodAdapter` is registered only when one of the two is there.
+  When the pack ships it, support turns on by itself: run
+  `tests/test_blood.py` (skipped without the grammar, so also in CI) and
+  recalibrate then.
+- Rejected: bundling the official parser (13 MB of C, and installing from
+  source would need a compiler), and depending on the PyPI package
+  `tree-sitter-blood` (a third-party fork, first published 2026-12-28, no
+  macOS wheels). Anyone who installs that package does switch Blood on, with
+  a grammar that wasn't calibrated.
+- `scripts/build_blood_grammar.py` builds the official grammar
+  (`anomalyco/tree-sitter-blood`, generated from `editors/tree-sitter` in the
+  language repo) at the commit the pack's main branch pins. That mirror lags
+  the language repo's own `grammar.js`.
+- Coverage: 6,832 files (the language repo, which holds the self-hosted
+  compiler, and 10 other projects), 189,442 bodies, none missed, 0 crashes.
+  1.8 % of files have syntax errors, nearly all in the language repo.
+- A function's dotted name is several `name` children (dots included as
+  anonymous nodes). A capitalised second-to-last part is a type, otherwise
+  it's a namespace.
+- An else-if is an `if_expr` child without a field; the final else has field
+  `else`; `let ... else` has field `otherwise`.
+- Closures: `{ x => .. }` is a `block` whose second child is `block_params`,
+  `=>` or `(`; `|x| ..` a `closure`; `f() { .. }` a `call_block_expr`.
+  `xs.map { x => .. }` without parentheses parses as two statements, with no
+  error; the closure still counts.
+- `@extern(..)` as a body is an `attribute`: no code, not a unit.

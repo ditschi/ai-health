@@ -56,8 +56,8 @@ Status: `todo` / `wip` / `done`.
 
 | # | Milestone | Status | Done when |
 |---|---|---|---|
-| M0–M23 | Engine, delta, MCP, dashboard, hooks, calibration, and every language in the goal | done | one row each in `cards/milestone-history.md` |
-| M24 | Next language | todo | which one is the user's call: ask first (see handoff) |
+| M0–M24 | Engine, delta, MCP, dashboard, hooks, calibration, and every language in the goal | done | one row each in `cards/milestone-history.md` |
+| M25 | Next language | todo | which one is the user's call: ask first (see handoff) |
 
 ## Decisions
 
@@ -101,13 +101,16 @@ calibrated on real commits (`[delta] min_regression`, scoring card).
 2026-12-24: delta finds copies across files (`copies.py`). 2026-12-26: a
 32-session trial says the hooks help an agent's code at about 1.35x the
 cost (scoring card), and the false alarm it found (rows of `parametrize`
-tables as duplicates) is fixed. Next: release 0.9.0.
+tables as duplicates) is fixed. 2026-12-29: Blood adapter (M24), off until
+tree-sitter-language-pack has a release with its grammar. The pack's 2.x
+breaks the API, drops Intel Macs and updates the Swift grammar, so moving
+needs snapshots and calibration. Next: release 0.9.0.
 
 **What exists:** every language in the goal, 13 generic smells plus Makefile
 `missing_phony`, calibrated on 127 corpora plus distribution checks on
 Makefiles and CMake files. Interfaces: `cards/architecture.md`.
 
-**Next task (M24): ask the user which language.** Candidates: C#,
+**Next task (M25): ask the user which language.** Candidates: C#,
 Kotlin `.kts` (Gradle scripts, after a distribution check).
 Follow README "Adding a language". `lang/cfamily.py` shows several
 grammars in one adapter and source preparation; `lang/swift.py` a grammar

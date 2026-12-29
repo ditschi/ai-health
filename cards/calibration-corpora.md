@@ -37,4 +37,5 @@ directory that holds them.
 | Go | the toolchain's `src/` (`go env GOROOT`), `~/go/pkg/mod`; clones of cobra, chi, zap, gin, bubbletea, hugo, prometheus, caddy | `go:` / `AIHEALTH_GO_CORPORA` |
 | Java | clones of guava, commons-lang, gson, jackson-databind, javapoet, junit-framework, retrofit, spring-framework, netty, jenkins, kafka; openjdk/jdk sparse (`src/java.base/share/classes`) | `java:` / `AIHEALTH_JAVA_CORPORA` |
 | Kotlin | clones of kotlinx.serialization, kotlinx.coroutines, okhttp, moshi, Exposed, nowinandroid, compose-samples, tivi, ktor, detekt, mihon | `kt:` / `AIHEALTH_KOTLIN_CORPORA` |
+| Blood | clones of anomalyco/blood (compiler, `std`, `pkg`), batatui, blood-native, BloodDB, bloodpdf, bloodtest, dora, dormer, oplusplus; needs the grammar on `PYTHONPATH` (`scripts/build_blood_grammar.py`) | `blood:` / `AIHEALTH_BLOOD_CORPORA` |
 | Swift | Alamofire, swift-argument-parser, swift-collections, swift-nio, Kingfisher, IceCubesApp, vapor, swift-composable-architecture, SwiftLint; firebase-ios-sdk under `~/Library/Developer/Xcode/DerivedData/*/SourcePackages/checkouts` | `swift:` / `AIHEALTH_SWIFT_CORPORA` |
