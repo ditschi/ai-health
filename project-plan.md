@@ -91,7 +91,7 @@ Status: `todo` / `wip` / `done`.
 
 ## Current state / handoff
 
-Released: 0.9.0 (2026-12-29). Earlier handoffs are in
+Released: 0.9.1 (2026-12-29). Earlier handoffs are in
 `cards/milestone-history.md`, user-visible changes in `CHANGELOG.md`.
 
 **2026-12-23.** Reassessment, released as 0.9.0 (verdicts

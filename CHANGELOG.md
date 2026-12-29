@@ -7,14 +7,15 @@ Saved scans record the version (`scan.tool_version`), and `aihealth
 history` notes when it changes, so a score jump can be traced to a
 release here.
 
-## Unreleased
+## 0.9.1 (2026-12-29)
 
 - **Blood files are no longer left out silently** when the Blood grammar isn't
   installed. `scan` and `delta` list them as not scored, and scanning one file
   or asking for it over MCP names the missing grammar.
 - **Swift:** a comment or line break before a comma in a `let` / `var` list
   (`let a = 1 /* x */, b = 2`) is no longer reported as syntax errors, and the
-  class around it is recognised again, so its class smells count.
+  class around it is recognised again. Its class smells now count, so the
+  score of such a file can change (none did in 2,311 files compared).
 - `scripts/build_blood_grammar.py` builds the grammar from Blood 0.0.26
   instead of an older copy: far fewer false syntax errors, and practically
   the same scores. It now needs Node too.
