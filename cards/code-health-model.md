@@ -909,6 +909,37 @@ rule and 32, labelled before the rule was run on them, checked it.
 - Many small regressions over many commits pass one by one:
   `scan --base` with `[scan] max_drop` is the check for that.
 
+### Do the hooks improve an agent's code? (trial, 2026-12-26)
+
+32 headless Claude Code sessions (Opus 5.6, medium effort): 8 Python tasks
+(4 extend jinja2, click or httpx, 4 write a new module) x hooks on/off x 2.
+Both arms ran the hooks; "off" only withheld the output. Hidden tests were
+written from the task text; a blind judge (also Opus) compared the
+non-test diffs of each pair, in both orders.
+
+| | Hooks off | Hooks on |
+|---|---|---|
+| Hidden tests passed | all | all |
+| Runs whose non-test code is degraded | 15/16 | 1/16 |
+| Mean net regression, non-test code | 4.76 | 0.38 |
+| Judge prefers (16 pairs, 2 split by order) | 3 | 11 (sign test p = 0.06) |
+| Median cost and time per pair | 1 | 1.35x |
+| Added non-test lines, median per pair | 1 | 1.17x |
+
+- The regression rows are what the hooks ask for, so they show only that
+  the agent complies. The judge is the independent sign, and its preference
+  is mostly slight. No smell was suppressed to get past the hooks.
+- The tests were too easy to tell whether the hooks affect correctness.
+- Both `cron` pairs went against the hooks: the split-up search was harder
+  to follow than one linear loop.
+- **False alarm:** Code Duplication flags rows of a
+  `pytest.mark.parametrize` table as copies of each other. It was the only
+  reason for two of the six Stop nudges and part of a third; the agents
+  rightly declined.
+- Not covered: other models and languages, long sessions, whether a later
+  change gets easier, or a plain "keep functions small" instruction instead
+  of the hooks.
+
 ### File-level suppression (M7)
 
 A comment `aihealth: disable=smell_a, smell_b` (keys as in `[weights]`)
