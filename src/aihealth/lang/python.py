@@ -144,6 +144,21 @@ def _starts_with_self(params: list[Param]) -> bool:
     return bool(params) and params[0].name in ("self", "cls") and not params[0].typed
 
 
+def _is_parametrize(decorator: Node) -> bool:
+    """`@pytest.mark.parametrize(...)`, also through an imported name."""
+    call = next((c for c in decorator.named_children if c.type == "call"), None)
+    callee = call.child_by_field_name("function") if call is not None else None
+    return callee is not None and text(callee).rpartition(".")[2] == "parametrize"
+
+
+def _parametrize_lines(root: Node) -> set[int]:
+    """The lines of all `parametrize` decorators."""
+    if b"parametrize" not in root.text:
+        return set()
+    decorators = (n for n in iter_nodes(root) if n.type == "decorator" and _is_parametrize(n))
+    return {line for n in decorators for line in range(n.start_point[0] + 1, n.end_point[0] + 2)}
+
+
 _SEPARATORS = ("keyword_separator", "positional_separator", "comment")
 
 
@@ -218,6 +233,11 @@ class PythonAdapter(LanguageAdapter):
 
     def bool_token(self, node: Node) -> str | None:
         return node.type if _is_bool_keyword(node) else None
+
+    def tokens(self, root: Node, normalize: bool = False) -> Iterator[tuple[str, int]]:
+        """Without `parametrize` tables, whose rows look alike by design."""
+        skipped = _parametrize_lines(root)
+        return ((key, line) for key, line in super().tokens(root, normalize) if line not in skipped)
 
     def is_recursive_call(self, node: Node, fn_name: str) -> bool:
         if node.type != "call":

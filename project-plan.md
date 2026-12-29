@@ -100,8 +100,8 @@ improvements, the hooks report an invalid config, and the delta gate is
 calibrated on real commits (`[delta] min_regression`, scoring card).
 2026-12-24: delta finds copies across files (`copies.py`). 2026-12-26: a
 32-session trial says the hooks help an agent's code at about 1.35x the
-cost (scoring card). Next, before 0.9.0: stop flagging the rows of
-`parametrize` tables as duplicates, the false alarm it found.
+cost (scoring card), and the false alarm it found (rows of `parametrize`
+tables as duplicates) is fixed. Next: release 0.9.0.
 
 **What exists:** every language in the goal, 13 generic smells plus Makefile
 `missing_phony`, calibrated on 127 corpora plus distribution checks on

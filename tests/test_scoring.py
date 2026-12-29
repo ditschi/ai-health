@@ -325,6 +325,39 @@ def test_duplication_below_threshold_ignored():
     assert "code_duplication" not in smells(small, "s.py")
 
 
+def _table_test(name: str, decorator: str, body: str = "    assert run(a) == b\n") -> str:
+    """A test with a 12-row table, whose rows differ only in their values."""
+    rows = "".join(f'        ("in{i}", {{"k": {i}}}, [{i}, {i}], run({i})),\n' for i in range(12))
+    return (
+        f'@{decorator}(\n    "a, b, c, d",\n    [\n{rows}    ],\n)\ndef {name}(a, b, c, d):\n{body}'
+    )
+
+
+@pytest.mark.parametrize(
+    "decorator", ["pytest.mark.parametrize", "mark.parametrize", "parametrize"]
+)
+def test_parametrize_rows_are_not_duplication(decorator):
+    src = _table_test("test_a", decorator) + "\n\n" + _table_test("test_b", decorator)
+    assert "code_duplication" not in smells(src, "test_t.py")
+
+
+@pytest.mark.parametrize("decorator", ["@", "@(", "@parametrize", "@  # parametrize", "@x["])
+def test_half_typed_decorators_do_not_crash(decorator):
+    src = f"def f():\n    {decorator}\n    def parametrize():\n        pass\n"
+    assert "code_duplication" not in smells(src, "t.py")
+
+
+def test_other_decorator_tables_are_still_duplication():
+    assert "code_duplication" in smells(_table_test("test_a", "register"), "t.py")
+
+
+def test_copied_bodies_of_parametrized_tests_are_duplication():
+    src = "\n\n".join(
+        _table_test(name, "pytest.mark.parametrize", CLONE_BODY) for name in ("test_a", "test_b")
+    )
+    assert len(smells(src, "test_t.py")["code_duplication"]) == 2
+
+
 def test_duplication_finding_in_file_score():
     src = f"def a(items):{CLONE_BODY}\ndef b(items):{CLONE_BODY}"
     found = smells(src, "d.py")["code_duplication"]

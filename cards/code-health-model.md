@@ -932,10 +932,12 @@ non-test diffs of each pair, in both orders.
 - The tests were too easy to tell whether the hooks affect correctness.
 - Both `cron` pairs went against the hooks: the split-up search was harder
   to follow than one linear loop.
-- **False alarm:** Code Duplication flags rows of a
+- **False alarm, since fixed:** Code Duplication flagged rows of a
   `pytest.mark.parametrize` table as copies of each other. It was the only
   reason for two of the six Stop nudges and part of a third; the agents
-  rightly declined.
+  rightly declined. The decorator is now left out of the
+  duplication tokens (`PythonAdapter.tokens`), so a table copied
+  between two tests isn't reported either.
 - Not covered: other models and languages, long sessions, whether a later
   change gets easier, or a plain "keep functions small" instruction instead
   of the hooks.

@@ -15,6 +15,8 @@ release here.
   doesn't touch. Moved code is no copy, and removing a copy counts as a fix.
   Small edits take no longer; a new file in a very large project can add a
   few seconds. `[duplication] cross_file = false` turns it off, as for scan.
+- **Rows of a pytest `parametrize` table are no longer Code Duplication.**
+  They look alike by design. Copied test bodies are still reported.
 - Listing a project's files is faster (exclude patterns are matched as one).
 - **`delta` fails on regressions that matter, not on every one.** A file is
   degraded when its new and worse smells, minus the fixed ones, add a
