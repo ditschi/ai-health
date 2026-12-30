@@ -7,7 +7,7 @@ Saved scans record the version (`scan.tool_version`), and `aihealth
 history` notes when it changes, so a score jump can be traced to a
 release here.
 
-## Unreleased
+## 0.10.0 (2026-12-30)
 
 - **C, C++, Objective-C: a function name wrapped in a macro is read as the
   name.** `void __not_in_flash_func(fft)(const int *x, int n)` was called
@@ -28,6 +28,11 @@ release here.
   in `while` and `switch` count as conditions. The grammar read the body as a
   closure, so complexity was wrong and a score can change. `()` as a value
   (`.success(())`) is no longer a syntax error.
+- **JavaScript: near-copies are found again with the current grammar.** With
+  tree-sitter-language-pack 1.25.2, which new installs get, many `=>` went
+  uncounted and duplicates just over the minimum size were missed.
+- aihealth now requires tree-sitter 0.26.1 and tree-sitter-language-pack
+  1.25.2, so that every install gives the same scores.
 
 ## 0.9.1 (2026-12-29)
 

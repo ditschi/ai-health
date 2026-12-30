@@ -91,7 +91,7 @@ Status: `todo` / `wip` / `done`.
 
 ## Current state / handoff
 
-Released: 0.9.1 (2026-12-29). Earlier handoffs are in
+Released: 0.10.0 (2026-12-30). Earlier handoffs are in
 `cards/milestone-history.md`, user-visible changes in `CHANGELOG.md`.
 
 **2026-12-23.** Reassessment, released as 0.9.0 (verdicts
@@ -102,7 +102,9 @@ calibrated on real commits (`[delta] min_regression`, scoring card).
 32-session trial says the hooks help an agent's code at about 1.35x the
 cost (scoring card), and the false alarm it found (rows of `parametrize`
 tables as duplicates) is fixed. 2026-12-29: Blood adapter (M24), off until
-tree-sitter-language-pack has a release with its grammar. The pack's 2.x
+tree-sitter-language-pack has a release with its grammar. 2026-12-30:
+valid Swift, TypeScript and C code the grammars misread is rewritten
+before parsing, released as 0.10.0 (parser card). The pack's 2.x
 breaks the API, drops Intel Macs and updates the Swift grammar, so moving
 needs snapshots and calibration.
 
