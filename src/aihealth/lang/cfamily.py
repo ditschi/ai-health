@@ -24,7 +24,7 @@ from __future__ import annotations
 import re
 from typing import ClassVar
 
-from tree_sitter import Node
+from tree_sitter import Node, Parser
 
 from aihealth.lang import cfamily_decl as decl
 from aihealth.lang import cfamily_objc as objc
@@ -122,6 +122,43 @@ def prepare(source: bytes, language: str = "c") -> bytes:
     if language == "objcpp" and b"::" in source:
         source = _SCOPE.sub(b"__", source)
     return _BARE_MACRO.sub(_spaces, source)
+
+
+# `"s " API(VERSION) "\n"`: a macro call next to a string literal
+_STRING = rb'"(?:\\.|[^"\\\n])*+"'
+_NO_MACRO = rb"(?!(?:return|throw|co_return|co_yield|case|if|while|switch|for|sizeof|and|or|not)\b)"
+_MACRO_CALL = (
+    rb"\b"
+    + _NO_MACRO
+    + rb"[A-Za-z_]\w*+[ \t]*+\((?:[^()\"';{}]|"
+    + _STRING
+    + rb"|\([^()\"';{}]*+\))*+\)"
+)
+_STRING_PIECES = re.compile(
+    # passed over: comments, directives, raw strings, characters, `extern "C"`, `operator""_x`
+    rb"(?P<skip>//[^\n]*+|/\*(?s:.*?)(?:\*/|\Z)|^[ \t]*+#(?:\\\r?\n|[^\n])*+"
+    rb'|R"(?P<raw>[^(\s]*)\((?s:.*?)(?:\)(?P=raw)"|\Z)|\'(?:\\.|[^\'\\\n])*+\'|\b(?:extern|operator)\s*"[^"\n]*"(?:\s*\w++)?)'
+    rb"|(?P<string>" + _STRING + rb")(?P<after>(?:\s++" + _MACRO_CALL + rb")*+)"
+    rb"|(?P<before>" + _MACRO_CALL + rb")(?=\s*+\")",
+    re.MULTILINE,
+)
+
+
+def _without_macro_call(match: re.Match[bytes]) -> bytes:
+    if match["skip"] is not None:
+        return match[0]
+    calls = match["after"] if match["string"] is not None else match["before"]
+    return (match["string"] or b"") + re.sub(rb"[^\n]", b" ", calls)
+
+
+def plain_strings(source: bytes, parser: Parser) -> bytes:
+    """``source`` with macro calls next to a string literal blanked, if the
+    grammar finds errors in it: it can't read them as part of the string, and
+    several in one call make it lose the end of the function."""
+    prepared = _STRING_PIECES.sub(_without_macro_call, source)
+    if prepared == source or not parser.parse(source).root_node.has_error:
+        return source
+    return prepared
 
 
 def grammar_for(path: str, source: bytes) -> str:
@@ -250,7 +287,7 @@ class CFamilyAdapter(LanguageAdapter):
         return grammar_for(path, source)
 
     def _prepare(self, source: bytes, language: str) -> bytes:
-        return prepare(source, language)
+        return plain_strings(prepare(source, language), self._parsers[language])
 
     # --- metric hooks ---------------------------------------------------------------------
 

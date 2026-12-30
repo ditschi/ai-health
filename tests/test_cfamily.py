@@ -10,7 +10,13 @@ from aihealth.config import DEFAULT_EXCLUDES
 from aihealth.engine import is_excluded
 from aihealth.lang import adapter_for, is_supported, parse_file, parse_source
 from aihealth.lang.base import is_generated
-from aihealth.lang.cfamily import _APPLE_ENUM, header_grammar, prepare
+from aihealth.lang.cfamily import (
+    _APPLE_ENUM,
+    _STRING_PIECES,
+    _without_macro_call,
+    header_grammar,
+    prepare,
+)
 from aihealth.metrics import function_metrics
 from aihealth.smells import lcom4
 
@@ -341,6 +347,60 @@ def test_call_operator_is_not_a_macro():
     found = module_of(src, "x.cpp").all_functions()
     assert [[p.name for p in f.params] for f in found] == [["a"], ["b"]]
     assert all("operator()" in f.qualname for f in found)
+
+
+@pytest.mark.parametrize("path", ["x.c", "x.cpp", "x.m"])
+@pytest.mark.parametrize(
+    "message",
+    [
+        'P " s " API(VERSION) " " API(USAGE) "\\n"',
+        '"a" API(V) "b", API(U) "c"',
+        'API(V) "b" "c"',
+        '"a"\n    API(V)\n    "b"',
+        '"%" NAME("q", f(1)) "b"',
+    ],
+)
+def test_macro_calls_between_strings_do_not_swallow_the_next_function(message, path):
+    src = f"void f(int x) {{\n  if (x) {{\n    print({message});\n    return;\n  }}\n}}\nvoid g(void) {{}}\n"
+    module = module_of(src, path)
+    assert not module.root.has_error
+    f, g = module.all_functions()
+    assert (f.qualname, f.end_line, g.qualname) == ("f", src.count("\n") - 1, "g")
+    assert function_metrics(f, adapter_for(path)).cyclomatic == 2
+
+
+@pytest.mark.parametrize(
+    "src",
+    [
+        b'extern "C" API(int) f(void);',
+        b'const char *f(void) { return (const char *)"x"; }',
+        b'#include "a.h"\nTEST(a, b) { }',
+        b'json operator""_json(const char *s);\njson operator"" _j(const char *s);',
+        b'auto s = "{}"_format(1);',
+        b'#define X "a" F(b) \\\n  "c" F(d)\nint y;',
+        b"int c = '\"'; f(x); int d = '\"';",
+        b'g("a", f(b), "c");',
+        b'g("say \\"hi\\", f(x)");',
+        b'// "a" F(b) "c"\n/* "a" F(b) */',
+        b'auto s = R"x(a" F(b) "c)x";',
+        b'if (strcmp(a, "b")) f("c");',
+    ],
+)
+def test_code_that_only_looks_like_a_macro_in_a_string_is_left_alone(src):
+    assert _STRING_PIECES.sub(_without_macro_call, src) == src
+
+
+def test_string_pieces_search_is_linear():
+    start = time.perf_counter()
+    for src in (
+        b'"a" F(' * 30_000,
+        b"f(g(x), " * 30_000,
+        b'"a" F(b) ' * 30_000,
+        b"/* " * 30_000,
+        b'R"(' * 30_000,
+    ):
+        _STRING_PIECES.sub(_without_macro_call, src)
+    assert time.perf_counter() - start < 2
 
 
 def test_loop_macros_are_code_not_units():

@@ -7,6 +7,13 @@ Saved scans record the version (`scan.tool_version`), and `aihealth
 history` notes when it changes, so a score jump can be traced to a
 release here.
 
+## Unreleased
+
+- **C, C++, Objective-C: a macro call between strings no longer hides where a
+  function ends.** In `print(P " s " API(VERSION) " " API(USAGE) "\n")` the
+  grammar lost a brace, so the functions after it counted as part of the one
+  around it, with too high a complexity. A score can change.
+
 ## 0.10.0 (2026-12-30)
 
 - **C, C++, Objective-C: a function name wrapped in a macro is read as the

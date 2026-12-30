@@ -508,6 +508,14 @@ type information (e.g. Primitive Obsession on inferred types).
   parenthesizes the name. In-class method names are `field_identifier`,
   out-of-line ones `qualified_identifier` (`A::B::~C` → `A.B.~C`, template
   arguments dropped, `operator<` kept).
+- **Macro calls next to a string** (`"s " API(V) " " API(U) "\n"`; a plain
+  `PRIu32` is fine) are ERRORs, and two in one call can lose a `}`: the
+  function then runs over the ones after it. `plain_strings` blanks such
+  calls, only in a file with errors; the joined string is one token for
+  duplication anyway. It passes over what only looks alike: `extern "C"
+  f(int)`, `operator""_x(...)`, `return (T)"x"`, directives, comments. Rare:
+  under 40 of 20,102 files. Since parse errors aren't reported for C, only
+  odd names (`run_stream.main`) show such a misread.
 - **Names wrapped in a macro**: `void __not_in_flash_func(f)(int n)` is a
   `function_declarator` directly inside another (no C function returns a
   function, so the inner one is always a macro call, or a misread type in
