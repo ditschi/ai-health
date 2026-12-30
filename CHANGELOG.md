@@ -20,6 +20,11 @@ release here.
 - **TypeScript, TSX, JavaScript: valid code no longer read as syntax errors.**
   `f<typeof import("x")>()`, common in Vitest mocks, and a plain `&` in JSX
   text or attributes could lose the functions and classes after them.
+  `export type * from` and `import("x").T[]` parse too.
+- **Swift: `if await a.b { ... }`, `if let x = try? a.b { ... }`** and the like
+  in `while` and `switch` count as conditions. The grammar read the body as a
+  closure, so complexity was wrong and a score can change. `()` as a value
+  (`.success(())`) is no longer a syntax error.
 
 ## 0.9.1 (2026-12-29)
 

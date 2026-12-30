@@ -267,6 +267,24 @@ def test_typeof_import_as_a_type_argument_keeps_the_class_after_it(call, path):
     assert module.classes[0].methods[0].start_line == src[: src.index("h()")].count("\n") + 1
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        "export type * from './t';",
+        "export type * as T from './t';",
+        "interface I { h: import('a').M[]; }",
+        "let x: import('a').N.M<string> = 1;",
+        "type T = import('a').M['k'];",
+        "const x = f<import('a').M[]>(1);",
+        "const m = { h: import('a').then<number>(f), i: import('b') };",
+    ],
+)
+def test_types_from_other_modules_parse(line):
+    module = parse_source(f"{line}\nclass A {{ f() {{}} }}\n".encode(), "a.ts")
+    assert module.error_count == 0
+    assert [f.qualname for f in module.all_functions()] == ["A.f"]
+
+
 @pytest.mark.parametrize("path", ["a.tsx", "a.jsx"])
 @pytest.mark.parametrize(
     "jsx",
@@ -282,6 +300,12 @@ def test_plain_ampersands_in_jsx_parse(jsx, path):
     module = parse_source(src.encode(), path)
     assert module.error_count == 0
     assert [f.qualname for f in module.all_functions()] == ["A", "B"]
+
+
+def test_imported_types_the_grammar_can_read_keep_their_text():
+    src = 'function f(x: { c: string | import("a").M[] }) {}\n'
+    (f,) = parse_source(src.encode(), "a.ts").all_functions()
+    assert f.params[0].type_text == '{ c: string | import("a").M[] }'
 
 
 def test_only_jsx_ampersands_are_rewritten():

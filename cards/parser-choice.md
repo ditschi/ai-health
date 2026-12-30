@@ -166,12 +166,19 @@ type information (e.g. Primitive Obsession on inferred types).
   `rhs` of the call's first child.
 - `!(a || b)` parses as a *call* of `!` with `(a || b)` as its argument.
 - **Grammar gaps:** stdlib-internal syntax (`@_lifetime`, `__owned`,
-  `__consuming`) and a void argument `f(())` produce ERROR nodes. Files
+  `__consuming`, `sending`) produces ERROR nodes. Files
   with errors: app code 0–2 % (IceCubesApp, SwiftLint, argument-parser,
   Kingfisher), firebase-ios-sdk 3 %, TCA/vapor 6–7 %, swift-nio 22 %,
   swift-collections 28 %. Recovery is local and the adapter scans into
   ERROR nodes for declarations, so `reports_parse_errors` stays on: a
   real syntax error in app code is worth telling an agent.
+- **Conditions ending in a member, with `await` or `try`**: `if await a.b {`,
+  `if let x = try? a.b {` (also `while`, `switch`) take the body for a
+  trailing closure of `b`, so the condition is lost and complexity is wrong
+  (`a.b() {` parses). `repaired` blanks the `await` / `try` there, and turns
+  `()` as a value or pattern (`.success(())`) into `[]`. It runs only when
+  the grammar finds errors, so files that parse can't change. On 2,187
+  files: files with errors 38 → 17.
 - **Comma after a comment or line break** in a `let` / `var` list
   (`let a = 1 /* x */, b = 2`) is an ERROR that can swallow the enclosing
   class: its methods are still found, but without the class name and the
@@ -377,8 +384,10 @@ type information (e.g. Primitive Obsession on inferred types).
   and becomes `|`. Which `&` is JSX text only the grammar knows: a file
   with errors and a plain `&` is parsed with `|` for all of them, and only
   those in `jsx_text` / `jsx_attribute` are kept. On 14,260 files: TSX
-  files with errors 24 → 1, no score changed. Still an error, with functions
-  intact: `export type * from`, `import("x").T[]`.
+  files with errors 24 → 1, no score changed.
+  `export type * from` loses its `type`, and `import("x")` in
+  `import("x").T[]` becomes an identifier, the latter only in a file with
+  errors (in a union it parses, and parameters keep their text).
 - **`.ts` is also Qt's translation format** (XML): `is_generated` leaves out
   what starts with `<?xml` or `<!DOCTYPE TS`.
 - Coverage: 12,667 files (zod, TanStack Query, tRPC, date-fns, Vite, ky,

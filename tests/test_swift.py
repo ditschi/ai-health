@@ -1,6 +1,7 @@
 """Swift adapter: extraction, golden metrics, Swift-specific constructs."""
 
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,7 @@ from helpers import findings_of
 from aihealth.config import Config, load_config
 from aihealth.engine import scan, score_source
 from aihealth.lang import adapter_for, is_supported, parse_file, parse_source
-from aihealth.lang.swift import prepare
+from aihealth.lang.swift import prepare, repaired
 from aihealth.metrics import function_metrics
 from aihealth.smells import lcom4
 
@@ -527,3 +528,79 @@ def test_suppression_comment_before_a_comma_still_works():
 """
     names = {f.smell for f in score_source(src.encode(), "a.swift", Config()).findings}
     assert "excess_arguments" not in names
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "if {}a.b {{ z() }}",
+        "if let x = {}a.b {{ z() }}",
+        "if ready, let x = {}a.b {{ z() }}",
+        "if ready &&\n    {}a?.b == 1 {{ z() }}",
+        "if {}(a.b) {{ z() }}",
+        "while {}a.b {{ z() }}",
+        "switch {}a.b {{ case 1: z()\n default: y() }}",
+    ],
+)
+@pytest.mark.parametrize("marker", ["await ", "try ", "try? ", "try! await "])
+def test_await_and_try_in_a_condition_change_no_metric(marker, statement):
+    src = "func f() async {{\n  {}\n}}\nfunc g() {{}}\n"
+    awaiting = metrics(src.format(statement.format(marker)))
+    assert awaiting == metrics(src.format(statement.format("")))
+    assert list(awaiting) == ["f", "g"]
+    assert awaiting["f"].cyclomatic >= 2
+
+
+def test_await_with_a_bracket_right_after_it():
+    assert metrics("func f() async { if await(a.b) { z() } }\n")["f"].cyclomatic == 2
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "done(.success(()))",
+        "done(.success( ( ) ), 1)",
+        "r.resume(returning: ())",
+        "return ()",
+        "let v: Void = ()",
+        "switch r { case .success(()): z()\n default: y() }",
+        "if case .success(()) = r { z() }",
+    ],
+)
+def test_void_values_parse(statement):
+    module = parse_source(f"func f() {{\n  {statement}\n}}\nfunc g() {{}}\n".encode(), "a.swift")
+    assert module.error_count == 0
+    assert [f.qualname for f in module.all_functions()] == ["f", "g"]
+
+
+def test_void_types_and_empty_calls_stay_as_they_are():
+    src = b"""func f(done: (()) -> Void, r: Result<Int, ()>) -> () {
+    done(())
+    g()
+}
+"""
+    adapter = adapter_for("a.swift")
+    assert adapter._prepare(src, "swift") == src.replace(b"done(())", b"done([])")
+
+
+def test_condition_search_is_linear():
+    src = b"if a, try b\n" * 20_000
+    start = time.perf_counter()
+    repaired(src, adapter_for("a.swift")._parser)
+    assert time.perf_counter() - start < 2
+
+
+@pytest.mark.parametrize(
+    "src",
+    [
+        b"func f() {\n  if let x = try? a.b() { z() }\n}\n",
+        b"#if A\nfunc f() async {\n  for try await x in y { z() }\n}\n#endif\n",
+    ],
+)
+def test_code_the_grammar_can_read_is_left_alone(src):
+    assert adapter_for("a.swift")._prepare(src, "swift") == src
+
+
+def test_conditional_compilation_is_no_condition():
+    src = b"#if A\nfunc f() async {\n  for try await x in y { z(()) }\n}\n#endif\n"
+    assert adapter_for("a.swift")._prepare(src, "swift") == src.replace(b"(())", b"([])")

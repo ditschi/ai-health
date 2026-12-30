@@ -222,6 +222,11 @@ def _type_leaves(t: str) -> list[str] | None:
 _TYPEOF_IMPORT = re.compile(
     rb"""(?P<before>[<,]\s*typeof\s+)(?P<call>import[ \t]*\([ \t]*(?:"[^"\n]*"|'[^'\n]*')[ \t]*\))"""
 )
+_EXPORT_TYPE_ALL = re.compile(rb"(\bexport\s+)type(?=\s*\*)")  # `export type * from "x"`
+# `import("x").T[]`, `import("x").T<U>`
+_IMPORTED_TYPE = re.compile(
+    rb"""(?P<before>)(?P<call>\bimport[ \t]*\([ \t]*(?:"[^"\n]*"|'[^'\n]*')[ \t]*\))(?=(?:\.\w+)*[\[<])"""
+)
 # not `&&`, `&=` or an entity (`&amp;`, `&#39;`)
 _AMPERSAND = re.compile(rb"(?<!&)&(?![&=]|#?\w+;)")
 
@@ -303,8 +308,17 @@ class TypeScriptAdapter(LanguageAdapter):
         self.test_calls = DEFAULT_TEST_CALLS if test_calls is None else frozenset(test_calls)
 
     def _prepare(self, source: bytes, language: str) -> bytes:
-        """`typeof import("x")` as a type argument becomes one identifier."""
-        return _TYPEOF_IMPORT.sub(_as_identifier, source) if b"typeof" in source else source
+        """`typeof import("x")` as a type argument becomes one identifier, and
+        `export type *` becomes `export *`. `import("x")` in
+        `import("x").T[]` is one identifier too, but only in a file with
+        errors: in a union the grammar can read it."""
+        source = _TYPEOF_IMPORT.sub(_as_identifier, source)
+        source = _EXPORT_TYPE_ALL.sub(rb"\1    ", source)
+        if not _IMPORTED_TYPE.search(source):
+            return source
+        if not self._parsers[language].parse(source).root_node.has_error:
+            return source
+        return _IMPORTED_TYPE.sub(_as_identifier, source)
 
     # --- metric hooks --------------------------------------------------------------------
 

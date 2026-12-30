@@ -12,7 +12,10 @@ Grammar quirks handled here (see cards/parser-choice.md):
   the comparison), so comparison nodes are transparent for conditions;
 - a comment or line break before the comma of a `let` / `var` list
   (`let a = 1 /* x */, b = 2`) is an error that can lose the whole class:
-  `prepare` moves the comma in front of it before parsing.
+  `prepare` moves the comma in front of it before parsing;
+- `if await a.b { }` and `if let x = try? a.b { }` take the body for a closure
+  passed to `b`, so the `if` is lost: `repaired` blanks that `await` / `try`;
+- `()` as a value (`.success(())`) is an error: parsed as `[]`.
 """
 
 from __future__ import annotations
@@ -21,12 +24,13 @@ import re
 from collections.abc import Iterator
 from typing import ClassVar
 
-from tree_sitter import Node
+from tree_sitter import Node, Parser
 
 from aihealth.lang.base import (
     ExtractionScope,
     LanguageAdapter,
     call_nesting,
+    iter_nodes,
     member_refs_by_method,
     names_in,
     split_top,
@@ -346,7 +350,7 @@ def _type_leaves(t: str) -> list[str] | None:
     return [x.rstrip("?!").removeprefix("Swift.") for x in type_leaves(t, "<", ">")]
 
 
-# --- source preparation: commas the grammar can't find -----------------------------------
+# --- source preparation: valid code the grammar can't parse -------------------------------
 
 _BLOCK_COMMENT = rb"/\*(?:[^*/]|\*(?!/)|/(?!\*)|/\*(?:[^*]|\*(?!/))*+\*/)*+\*/"  # nests once
 # strings come first, so that nothing inside one is taken for a gap
@@ -368,6 +372,44 @@ def prepare(source: bytes) -> bytes:
     comments) moved in front of it. Only the gap shifts, by one byte: every other
     token, the length and the line numbers stay as they are."""
     return _COMMA_AFTER_GAP.sub(_comma_first, source)
+
+
+# a condition up to its `{` (not `#if`); the bound keeps the search linear
+_CONDITION = re.compile(rb"(?<![#\w])(?:if|while|switch)\b[^{}]{0,1200}+\{")
+_MARKER = re.compile(rb"\b(?:await|try[?!]?)(?=[ \t(])")
+_VOID_VALUE = re.compile(rb"\(\s*\)")
+_VOID_CANDIDATE = re.compile(rb"(?:[(,:=?]|\b(?:return|in))\s*\(\s*\)")
+
+
+def _without_markers(condition: re.Match[bytes]) -> bytes:
+    return _MARKER.sub(lambda m: b" " * len(m[0]), condition[0])
+
+
+def repaired(source: bytes, parser: Parser) -> bytes:
+    """``source``, if the grammar finds errors in it, with `await` and `try`
+    blanked in the conditions of `if`, `while` and `switch`, and `()` as `[]`
+    where it misses an operand in it: as a value or pattern, not as a type or
+    an empty argument list. Same length and line numbers."""
+    if not (_MARKER.search(source) or _VOID_CANDIDATE.search(source)):
+        return source
+    if not parser.parse(source).root_node.has_error:
+        return source
+    source = _CONDITION.sub(_without_markers, source)
+    prepared = bytearray(source)
+    for node in iter_nodes(parser.parse(source).root_node):
+        void = _void_around(node) if node.is_missing else None
+        if void is not None:
+            prepared[void.start_byte] = ord("[")
+            prepared[void.end_byte - 1] = ord("]")
+    return bytes(prepared)
+
+
+def _void_around(missing: Node) -> Node | None:
+    """The `()` a missing node sits in."""
+    node = missing.parent
+    while node is not None and not node.text:
+        node = node.parent
+    return node if node is not None and _VOID_VALUE.fullmatch(node.text) else None
 
 
 class SwiftAdapter(LanguageAdapter):
@@ -452,7 +494,7 @@ class SwiftAdapter(LanguageAdapter):
     )
 
     def _prepare(self, source: bytes, language: str) -> bytes:
-        return prepare(source)
+        return repaired(prepare(source), self._parser)
 
     # --- metric hooks --------------------------------------------------------------------
 
