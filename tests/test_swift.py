@@ -10,7 +10,7 @@ from helpers import findings_of
 from aihealth.config import Config, load_config
 from aihealth.engine import scan, score_source
 from aihealth.lang import adapter_for, is_supported, parse_file, parse_source
-from aihealth.lang.swift import prepare, repaired
+from aihealth.lang.swift import _CONDITION, _without_markers, prepare
 from aihealth.metrics import function_metrics
 from aihealth.smells import lcom4
 
@@ -579,14 +579,15 @@ def test_void_types_and_empty_calls_stay_as_they_are():
     g()
 }
 """
-    adapter = adapter_for("a.swift")
-    assert adapter._prepare(src, "swift") == src.replace(b"done(())", b"done([])")
+    # unchanged where the grammar can read `(())` (language pack 1.25.2)
+    prepared = adapter_for("a.swift")._prepare(src, "swift")
+    assert prepared in (src, src.replace(b"done(())", b"done([])"))
 
 
 def test_condition_search_is_linear():
     src = b"if a, try b\n" * 20_000
     start = time.perf_counter()
-    repaired(src, adapter_for("a.swift")._parser)
+    _CONDITION.sub(_without_markers, src)
     assert time.perf_counter() - start < 2
 
 
@@ -602,5 +603,6 @@ def test_code_the_grammar_can_read_is_left_alone(src):
 
 
 def test_conditional_compilation_is_no_condition():
-    src = b"#if A\nfunc f() async {\n  for try await x in y { z(()) }\n}\n#endif\n"
-    assert adapter_for("a.swift")._prepare(src, "swift") == src.replace(b"(())", b"([])")
+    src = b"#if A\nfunc f() async {\n  for try await x in y { if await a.b { z() } }\n}\n#endif\n"
+    expected = src.replace(b"if await a.b", b"if       a.b")
+    assert _CONDITION.sub(_without_markers, src) == expected

@@ -19,3 +19,5 @@ class JavaScriptAdapter(TsxAdapter):
     language = "javascript"
     extensions = (".js", ".mjs", ".cjs", ".jsx")
     assigned_units: ClassVar[bool] = True
+    # after `()` or `(a)`, since tree-sitter-language-pack 1.25.2
+    zero_width_tokens: ClassVar[frozenset[str]] = frozenset({"=>"})

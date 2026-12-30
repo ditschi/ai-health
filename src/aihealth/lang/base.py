@@ -250,6 +250,11 @@ def is_generated(source: bytes) -> bool:
     return any(marker in head for marker in _GENERATED_MARKERS)
 
 
+def _leaf_text(leaf: Node, zero_width: frozenset[str]) -> bytes:
+    """A leaf's text; for a token of ``zero_width`` without any, its type."""
+    return leaf.text or (leaf.type.encode() if leaf.type in zero_width else b"")
+
+
 def count_errors(root: Node) -> int:
     if not root.has_error:
         return 0
@@ -423,9 +428,10 @@ class LanguageAdapter:
             if n.type in self.comment_types:
                 continue
             if n.child_count == 0 or n.type in self.literal_types:
-                if n.end_byte > n.start_byte:
+                word = _leaf_text(n, self.zero_width_tokens)
+                if word:
                     literal = n.type in self.literal_types or (normalize and n.is_named)
-                    yield (n.type if literal else f"{n.type}:{n.text!r}"), n.start_point[0] + 1
+                    yield (n.type if literal else f"{n.type}:{word!r}"), n.start_point[0] + 1
                 continue
             stack.extend(reversed(n.children))
 
@@ -436,6 +442,9 @@ class LanguageAdapter:
     neutral_types: ClassVar[frozenset[str]] = frozenset({"bool"})
     # composite nodes treated as one token (and normalised) for duplication
     literal_types: ClassVar[frozenset[str]] = frozenset()
+    # tokens the grammar sometimes gives no width; other empty leaves, such as
+    # automatic semicolons, aren't in the source and are no tokens
+    zero_width_tokens: ClassVar[frozenset[str]] = frozenset()
 
     def base_types(self, type_text: str) -> list[str] | None:
         """Base type names of a declared type, ignoring nullability and

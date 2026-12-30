@@ -82,7 +82,7 @@ Dart adapter extracts every `function_body` (60,461), with zero parse
 errors at about 60k LoC/s. Python runs at about 135k LoC/s on site-packages.
 
 Versions are pinned to the tested minor in `pyproject.toml`
-(`tree-sitter>=0.26,<0.27`, `tree-sitter-language-pack>=1.25,<1.26`): a
+(`tree-sitter>=0.26.1,<0.27`, `tree-sitter-language-pack>=1.25.2,<1.26`): a
 grammar update renames or reshapes nodes, and adapters then degrade
 silently (unknown node types get no role, so complexity drops). Widen a
 range only after the spike tests, a before/after snapshot comparison
@@ -415,6 +415,10 @@ type information (e.g. Primitive Obsession on inferred types).
 - Functions assigned to a name (`assignment_expression` field `right`) are
   units in JavaScript only (`assigned_units`), named by the `left` text with
   `.prototype.` dropped.
+- **`=>` can have no width** (since pack 1.25.2: 2,663 of 5,862 in a
+  sample), and `tokens` skips empty leaves, since those are automatic
+  semicolons. `zero_width_tokens` keeps the arrow, else duplicates just over
+  `min_tokens` are missed.
 - Coverage: 22,741 files (Express, axios, lodash, Preact, webpack, ESLint,
   three.js incl. tests; 1.46M LoC), 0 crashes, 2.8 ms per file. All 26,484
   declarations and class methods extracted. The 350 files with parse errors

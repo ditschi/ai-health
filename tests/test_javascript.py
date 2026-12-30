@@ -114,3 +114,12 @@ def test_scan_skips_minified_bundles(tmp_path):
     (tmp_path / "vendor.min.js").write_text("var a=function(){return 1};\n")
     (tmp_path / "app.bundle.js").write_text("var b=function(){return 2};\n")
     assert [f.path for f in scan(tmp_path, Config()).files] == ["app.js"]
+
+
+def test_every_arrow_is_a_token_for_duplication():
+    """The grammar gives many `=>` no width; clones just over
+    `min_tokens` were missed without them."""
+    src = b"f(() => g(x => x), (a) => { h(); }, async () => 1);\n"
+    adapter = adapter_for("a.js")
+    keys = [key for key, _ in adapter.tokens(adapter.parse(src).root)]
+    assert keys.count("=>:b'=>'") == 4
