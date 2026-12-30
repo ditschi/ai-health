@@ -15,6 +15,11 @@ release here.
   two, also for names in parentheses (`T (max)()`). Its parameters and
   recursion now count, so files using such macros (Pico SDK firmware) can
   score lower, by up to 0.7 in the files compared.
+- **Qt translation files (`.ts` with XML in them) are no longer scored as
+  TypeScript.** `scan` lists them as generated.
+- **TypeScript, TSX, JavaScript: valid code no longer read as syntax errors.**
+  `f<typeof import("x")>()`, common in Vitest mocks, and a plain `&` in JSX
+  text or attributes could lose the functions and classes after them.
 
 ## 0.9.1 (2026-12-29)
 

@@ -246,6 +246,70 @@ def test_deep_jsx_gets_component_hint():
     assert "components" in found[0].hint
 
 
+# --- valid code the grammars can't parse ------------------------------------------------
+
+
+@pytest.mark.parametrize("path", ["a.ts", "a.tsx"])
+@pytest.mark.parametrize(
+    "call",
+    [
+        "f<typeof import('./a')>()",
+        'await f<typeof import("@scope/a-b")>()',
+        "f<Foo, typeof import('a').bar>(1)",
+        "f<\n  typeof import('a')\n>()",
+    ],
+)
+def test_typeof_import_as_a_type_argument_keeps_the_class_after_it(call, path):
+    src = f"async function g() {{ return {call}; }}\nclass A {{\n  h() {{ return 1; }}\n}}\n"
+    module = parse_source(src.encode(), path)
+    assert module.error_count == 0
+    assert [f.qualname for f in module.all_functions()] == ["g", "A.h"]
+    assert module.classes[0].methods[0].start_line == src[: src.index("h()")].count("\n") + 1
+
+
+@pytest.mark.parametrize("path", ["a.tsx", "a.jsx"])
+@pytest.mark.parametrize(
+    "jsx",
+    [
+        "<p>Salt & Pepper</p>",
+        "<p>a & b & c {x & 1} d&e</p>",
+        '<img src="u?w=4&h=4&fit=crop" />',
+        '<p title="a & b">&amp; &#39; c & d</p>',
+    ],
+)
+def test_plain_ampersands_in_jsx_parse(jsx, path):
+    src = f"function A(x) {{\n  return {jsx};\n}}\nfunction B() {{ return 1; }}\n"
+    module = parse_source(src.encode(), path)
+    assert module.error_count == 0
+    assert [f.qualname for f in module.all_functions()] == ["A", "B"]
+
+
+def test_only_jsx_ampersands_are_rewritten():
+    src = b"""type T = A<B> & C<D>;
+function f(x: A & B) {
+  const s = "a & b";
+  return <p t="c&d">e & f {x & 1} &amp; {y && <b>g & h</b>}</p>;
+}
+"""
+    expected = src.replace(b"c&d", b"c|d").replace(b"e & f", b"e | f").replace(b"g & h", b"g | h")
+    assert adapter_for("a.tsx")._prepare(src, "tsx") == expected
+
+
+def test_real_syntax_errors_are_still_reported():
+    assert parse_source(b"const a = <p>x & y</p>;\nfunction (\n", "a.tsx").error_count > 0
+
+
+def test_scan_leaves_out_qt_translation_files(tmp_path):
+    (tmp_path / "app.ts").write_text("export const one = () => 1;\n")
+    (tmp_path / "app_sv.ts").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE TS>\n<TS version="2.1"></TS>\n'
+    )
+    (tmp_path / "app_de.ts").write_text('<!DOCTYPE TS><TS version="2.1"></TS>\n')
+    result = scan(tmp_path, Config())
+    assert [f.path for f in result.files] == ["app.ts"]
+    assert sorted(rel for rel, _ in result.skipped) == ["app_de.ts", "app_sv.ts"]
+
+
 def test_scan_skips_declaration_files(tmp_path):
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     (tmp_path / "src").mkdir()

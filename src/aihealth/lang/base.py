@@ -206,6 +206,8 @@ _GENERATED_MARKERS = (
 )
 
 
+_XML_HEADS = (b"<?xml", b"<!DOCTYPE TS")
+
 # Comments that can span lines: C-style, a Python docstring, CMake brackets.
 _BLOCK_COMMENTS = ((b"/*", b"*/"), (b'"""', b'"""'), (b"'''", b"'''"), (b"#[[", b"]]"))
 # `#` lines that are code, not comments, yet may precede a header: C
@@ -240,7 +242,10 @@ def leading_comments(head: bytes) -> list[bytes]:
 def is_generated(source: bytes) -> bool:
     """True if the file's leading comments carry a generated-code marker
     (automake, CMake, protobuf, build_runner, ...). Such files are not
-    scored. Markers in code or string literals don't count (#11)."""
+    scored. Markers in code or string literals don't count (#11). XML is
+    no code either: Qt's translation files end in `.ts` too."""
+    if source.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(_XML_HEADS):
+        return True
     head = b"\n".join(leading_comments(source[:1024])).lower()
     return any(marker in head for marker in _GENERATED_MARKERS)
 

@@ -370,6 +370,17 @@ type information (e.g. Primitive Obsession on inferred types).
   arrow parameter is the `parameter` field.
 - JSX: `jsx_element` (with `jsx_opening_element` / `jsx_closing_element`),
   `jsx_self_closing_element`, `jsx_expression` for `{...}`.
+- **Prepared source** (`_prepare`, same length; JavaScript too): the
+  grammars read `f<typeof import("x")>()` as comparisons and lose the class
+  after it, so `import("x")` there becomes one identifier. A plain `&` in
+  JSX text or attributes is an ERROR (two in one text lose the whole file)
+  and becomes `|`. Which `&` is JSX text only the grammar knows: a file
+  with errors and a plain `&` is parsed with `|` for all of them, and only
+  those in `jsx_text` / `jsx_attribute` are kept. On 14,260 files: TSX
+  files with errors 24 → 1, no score changed. Still an error, with functions
+  intact: `export type * from`, `import("x").T[]`.
+- **`.ts` is also Qt's translation format** (XML): `is_generated` leaves out
+  what starts with `<?xml` or `<!DOCTYPE TS`.
 - Coverage: 12,667 files (zod, TanStack Query, tRPC, date-fns, Vite, ky,
   TypeORM, Excalidraw, Nest; 1.22M LoC), 0 crashes, 3.3 ms per file,
   0.3 % of files with parse errors. All 18,402 function declarations and

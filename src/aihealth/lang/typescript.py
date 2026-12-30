@@ -7,14 +7,17 @@ Grammar notes (see cards/parser-choice.md):
 - functions come in many shapes. Named units: declarations, class members,
   functions assigned to a name (`const f = () => {}`, class fields, methods
   of a named object literal) and test closures (`describe`, `it`, ...).
-  Every other function expression is an inline callback (a closure).
+  Every other function expression is an inline callback (a closure);
+- `f<typeof import("x")>()` and a plain `&` in JSX text or attributes are
+  errors that can lose the code after them: rewritten before parsing.
 """
 
 from __future__ import annotations
 
+import re
 from typing import ClassVar
 
-from tree_sitter import Node
+from tree_sitter import Node, Parser
 
 from aihealth.lang.base import (
     ExtractionScope,
@@ -214,6 +217,42 @@ def _type_leaves(t: str) -> list[str] | None:
     return leaves
 
 
+# --- source preparation: valid code the grammars can't parse ------------------------------
+
+_TYPEOF_IMPORT = re.compile(
+    rb"""(?P<before>[<,]\s*typeof\s+)(?P<call>import[ \t]*\([ \t]*(?:"[^"\n]*"|'[^'\n]*')[ \t]*\))"""
+)
+# not `&&`, `&=` or an entity (`&amp;`, `&#39;`)
+_AMPERSAND = re.compile(rb"(?<!&)&(?![&=]|#?\w+;)")
+
+
+def _as_identifier(match: re.Match[bytes]) -> bytes:
+    return match["before"] + re.sub(rb"\W", b"_", match["call"])
+
+
+def _in_jsx_text(root: Node, offset: int) -> bool:
+    """Is this byte in JSX text or in the string of a JSX attribute?"""
+    node = root.descendant_for_byte_range(offset, offset + 1)
+    while node is not None and node.type in ("string_fragment", "string"):
+        node = node.parent
+    return node is not None and node.type in ("jsx_text", "jsx_attribute")
+
+
+def without_jsx_ampersands(source: bytes, parser: Parser) -> bytes:
+    """``source`` with each plain `&` in JSX text or attributes as `|`. Only
+    the grammar can tell them from the operator and from `A & B` types: it
+    parses with `|` for all of them, and those in code are left alone."""
+    found = [m.start() for m in _AMPERSAND.finditer(source)]
+    if not found or not parser.parse(source).root_node.has_error:
+        return source
+    root = parser.parse(_AMPERSAND.sub(b"|", source)).root_node
+    prepared = bytearray(source)
+    for offset in found:
+        if _in_jsx_text(root, offset):
+            prepared[offset : offset + 1] = b"|"
+    return bytes(prepared)
+
+
 class TypeScriptAdapter(LanguageAdapter):
     language = "typescript"
     extensions = (".ts", ".mts", ".cts")
@@ -262,6 +301,10 @@ class TypeScriptAdapter(LanguageAdapter):
         # closures passed to these calls are units, so a spec file isn't one
         # giant function (as for Dart and Swift)
         self.test_calls = DEFAULT_TEST_CALLS if test_calls is None else frozenset(test_calls)
+
+    def _prepare(self, source: bytes, language: str) -> bytes:
+        """`typeof import("x")` as a type argument becomes one identifier."""
+        return _TYPEOF_IMPORT.sub(_as_identifier, source) if b"typeof" in source else source
 
     # --- metric hooks --------------------------------------------------------------------
 
@@ -438,6 +481,10 @@ class TsxAdapter(TypeScriptAdapter):
 
     language = "tsx"
     extensions = (".tsx",)
+
+    def _prepare(self, source: bytes, language: str) -> bytes:
+        prepared = super()._prepare(source, language)
+        return without_jsx_ampersands(prepared, self._parsers[language])
 
     def widget_depth(self, body: Node) -> int:
         best = 0
