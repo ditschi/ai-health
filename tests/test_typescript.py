@@ -302,6 +302,29 @@ def test_plain_ampersands_in_jsx_parse(jsx, path):
     assert [f.qualname for f in module.all_functions()] == ["A", "B"]
 
 
+@pytest.mark.parametrize("path", ["a.ts", "a.tsx"])
+@pytest.mark.parametrize("name", ["override", "public", "private", "protected"])
+def test_calls_named_like_a_modifier_keep_the_function_around_them(name, path):
+    src = f"""function f(y) {{
+  return y ? (
+    {name}(y, 1)
+  ) : g(y);
+}}
+class A {{ constructor({name} b: string) {{}} }}
+"""
+    module = parse_source(src.encode(), path)
+    assert module.error_count == 0
+    f, constructor = module.all_functions()
+    assert (f.qualname, f.start_line, f.end_line) == ("f", 1, 5)
+    assert function_metrics(f, adapter_for(path)).cyclomatic == 2
+    assert [p.name for p in constructor.params] == ["b"]
+
+
+def test_modifier_calls_the_grammar_can_read_are_left_alone():
+    src = b"const a = f(override(x));\n"
+    assert adapter_for("a.ts")._prepare(src, "typescript") == src
+
+
 def test_imported_types_the_grammar_can_read_keep_their_text():
     src = 'function f(x: { c: string | import("a").M[] }) {}\n'
     (f,) = parse_source(src.encode(), "a.ts").all_functions()

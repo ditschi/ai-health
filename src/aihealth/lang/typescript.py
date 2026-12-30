@@ -227,12 +227,19 @@ _EXPORT_TYPE_ALL = re.compile(rb"(\bexport\s+)type(?=\s*\*)")  # `export type * 
 _IMPORTED_TYPE = re.compile(
     rb"""(?P<before>)(?P<call>\bimport[ \t]*\([ \t]*(?:"[^"\n]*"|'[^'\n]*')[ \t]*\))(?=(?:\.\w+)*[\[<])"""
 )
+# `(override(x))`: after `(` the grammar takes the word for a parameter's
+# modifier, though no `(` can follow one
+_MODIFIER_CALL = re.compile(rb"(\(\s*)(override|public|private|protected)(?=\s*\()")
 # not `&&`, `&=` or an entity (`&amp;`, `&#39;`)
 _AMPERSAND = re.compile(rb"(?<!&)&(?![&=]|#?\w+;)")
 
 
 def _as_identifier(match: re.Match[bytes]) -> bytes:
     return match["before"] + re.sub(rb"\W", b"_", match["call"])
+
+
+def _as_plain_name(match: re.Match[bytes]) -> bytes:
+    return match[1] + b"_" + match[2][1:]
 
 
 def _in_jsx_text(root: Node, offset: int) -> bool:
@@ -309,15 +316,16 @@ class TypeScriptAdapter(LanguageAdapter):
 
     def _prepare(self, source: bytes, language: str) -> bytes:
         """`typeof import("x")` as a type argument becomes one identifier, and
-        `export type *` becomes `export *`. `import("x")` in
-        `import("x").T[]` is one identifier too, but only in a file with
-        errors: in a union the grammar can read it."""
+        `export type *` becomes `export *`. The rest is only for a file with
+        errors, as the grammar can often read it: `import("x").T[]`, and
+        `(override(x))`, whose first letter becomes `_`."""
         source = _TYPEOF_IMPORT.sub(_as_identifier, source)
         source = _EXPORT_TYPE_ALL.sub(rb"\1    ", source)
-        if not _IMPORTED_TYPE.search(source):
+        if not (_IMPORTED_TYPE.search(source) or _MODIFIER_CALL.search(source)):
             return source
         if not self._parsers[language].parse(source).root_node.has_error:
             return source
+        source = _MODIFIER_CALL.sub(_as_plain_name, source)
         return _IMPORTED_TYPE.sub(_as_identifier, source)
 
     # --- metric hooks --------------------------------------------------------------------

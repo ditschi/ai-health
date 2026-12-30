@@ -388,6 +388,12 @@ type information (e.g. Primitive Obsession on inferred types).
   `export type * from` loses its `type`, and `import("x")` in
   `import("x").T[]` becomes an identifier, the latter only in a file with
   errors (in a union it parses, and parameters keep their text).
+  `(override(x))`, also `public`, `private` and `protected`: after `(` the
+  grammars (not JavaScript's) expect a parameter's modifier and lose the
+  function around it, so the word's first letter becomes `_`, again only in
+  a file with errors. Other tokens after the word (`(override[0])`,
+  `(override + 1)`) fail too and are left: none in 6,766 files, and
+  `(public [a]: T)` is a valid parameter.
 - **`.ts` is also Qt's translation format** (XML): `is_generated` leaves out
   what starts with `<?xml` or `<!DOCTYPE TS`.
 - Coverage: 12,667 files (zod, TanStack Query, tRPC, date-fns, Vite, ky,

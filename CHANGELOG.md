@@ -21,6 +21,9 @@ release here.
   `f<typeof import("x")>()`, common in Vitest mocks, and a plain `&` in JSX
   text or attributes could lose the functions and classes after them.
   `export type * from` and `import("x").T[]` parse too.
+  So does `(override(x))`, a call to a function named like a modifier
+  (`public`, `private`, `protected`), which hid the function around it: its
+  smells now count, so a score can drop.
 - **Swift: `if await a.b { ... }`, `if let x = try? a.b { ... }`** and the like
   in `while` and `switch` count as conditions. The grammar read the body as a
   closure, so complexity was wrong and a score can change. `()` as a value
