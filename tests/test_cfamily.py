@@ -305,6 +305,44 @@ def test_objc_categories_class_methods_and_variadic_selectors():
     ]
 
 
+@pytest.mark.parametrize("path", ["x.c", "x.cpp", "x.m"])
+@pytest.mark.parametrize(
+    "signature",
+    [
+        "static void __not_in_flash_func(fft)(const cpx *x, int n)",
+        "static cpx *__time_critical_func(fft)(const cpx *x, int n)",
+        "int (*EXPORT(fft)(const cpx *x, int n))(int)",
+    ],
+)
+def test_a_name_wrapped_in_a_macro_is_the_functions_name(signature, path):
+    (f,) = module_of(signature + " { return 0; }\n", path).all_functions()
+    assert f.qualname == "fft"
+    assert [(p.name, p.type_text) for p in f.params] == [("x", "const cpx *"), ("n", "int")]
+
+
+def test_wrapped_functions_have_their_own_names_and_recursion():
+    src = """void __not_in_flash_func(a)(void) { b(); }
+void __not_in_flash_func(b)(int n) { if (n) b(n - 1); }
+"""
+    module = module_of(src, "x.c")
+    assert [(f.qualname, len(f.params)) for f in module.all_functions()] == [("a", 0), ("b", 1)]
+    a, b = (function_metrics(f, adapter_for("x.c")) for f in module.all_functions())
+    assert (a.cognitive, b.cognitive) == (0, 2)  # the `if` and the recursive call
+
+
+@pytest.mark.parametrize("call", ["NAME(fft, q15)", "NAME(NUM_ARGS)", "NAME(a)(b)"])
+def test_macro_call_that_names_no_function_keeps_the_macros_name(call):
+    (f,) = module_of(f"int {call}(int n) {{ return n; }}\n", "x.cpp").all_functions()
+    assert (f.qualname, [p.name for p in f.params]) == ("NAME", ["n"])
+
+
+def test_call_operator_is_not_a_macro():
+    src = "struct F { int operator()(int a) { return a; } };\nint F::operator()(int b) { return b; }\n"
+    found = module_of(src, "x.cpp").all_functions()
+    assert [[p.name for p in f.params] for f in found] == [["a"], ["b"]]
+    assert all("operator()" in f.qualname for f in found)
+
+
 def test_loop_macros_are_code_not_units():
     src = """int count(struct list *l) {
     int n = 0;

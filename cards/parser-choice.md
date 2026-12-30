@@ -478,6 +478,15 @@ type information (e.g. Primitive Obsession on inferred types).
   parenthesizes the name. In-class method names are `field_identifier`,
   out-of-line ones `qualified_identifier` (`A::B::~C` → `A.B.~C`, template
   arguments dropped, `operator<` kept).
+- **Names wrapped in a macro**: `void __not_in_flash_func(f)(int n)` is a
+  `function_declarator` directly inside another (no C function returns a
+  function, so the inner one is always a macro call, or a misread type in
+  `EXPORT T (max)()`). The outer one holds the parameters, the macro's only
+  argument is the name. The macro's own name stays for several arguments
+  (`BENCHMARK_F(Fixture, name)`), an ALL_CAPS argument
+  (`SLOT_CLASS_NAME(NUM_ARGS)`) and `M(x)(y)(int n)`. Checked on 20,102
+  files (Pico SDK, Flipper, Flutter, OrcaSlicer): 115 files and 964
+  functions changed, no spans, 25 scores (-0.66 to +0.58).
 - **Objective-C methods have no fields** (`lang/cfamily_objc.py`): the
   `-`/`+` marker is an anonymous token, selector pieces are the direct
   `identifier` children, parameters are `method_parameter` children, the

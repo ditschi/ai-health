@@ -4,6 +4,11 @@ Grammar notes: a function's name and parameters sit in the innermost
 `function_declarator`, under pointer / reference / parenthesized
 declarators. `int (*pick(int w))(int)` returns a function pointer: its
 *outer* function_declarator holds the return type's parameters.
+
+`void __not_in_flash_func(fft)(int n)`, a name wrapped in a macro, is a
+function_declarator *directly* inside another. C has no functions returning
+functions, so the inner one is always a macro call: its argument is the
+name, and the outer one holds the parameters.
 """
 
 from __future__ import annotations
@@ -32,12 +37,45 @@ def _inner(node: Node) -> Node | None:
     return inner
 
 
+def _macro_call(fdecl: Node) -> Node | None:
+    """`MACRO(f)` in `MACRO(f)(int a)`."""
+    inner = fdecl.child_by_field_name("declarator")
+    return inner if inner is not None and inner.type == "function_declarator" else None
+
+
+def _wrapped_name(macro: Node) -> Node | None:
+    """`f` in `MACRO(f)`, parsed as an unnamed parameter of type `f`. The
+    macro's own name if that isn't clearly the name: several arguments, a
+    constant (`CLASS_NAME(NUM_ARGS)(int a)`), or `MACRO(x)(y)(int a)`."""
+    name = macro.child_by_field_name("declarator")
+    if _macro_call(macro) is not None:
+        return _innermost(name)
+    arg = _only_word(macro.child_by_field_name("parameters"))
+    return name if arg is None or text(arg).isupper() else arg
+
+
+def _only_word(args: Node) -> Node | None:
+    """`f` in `(f)`; None for several arguments or more than one word."""
+    if len(args.named_children) != 1 or args.named_children[0].named_child_count != 1:
+        return None
+    return args.named_children[0].named_children[0]
+
+
+def _innermost(name: Node | None) -> Node | None:
+    while name is not None and name.type == "function_declarator":
+        name = name.child_by_field_name("declarator")
+    return name
+
+
 def function_declarator(decl: Node | None) -> Node | None:
-    """The innermost function_declarator: the one naming the function."""
+    """The innermost function_declarator, the one naming the function; the
+    one around it if the innermost is a macro call (`MACRO(f)(int a)`)."""
     found = None
     while decl is not None:
         if decl.type == "function_declarator":
             found = decl
+            if _macro_call(decl) is not None:
+                break
             decl = decl.child_by_field_name("declarator")
         elif decl.type in _WRAPPERS:
             decl = _inner(decl)
@@ -47,7 +85,11 @@ def function_declarator(decl: Node | None) -> Node | None:
 
 
 def function_name(fdecl: Node) -> Node | None:
-    """The name node of a function_declarator: `f` also in `int (f)(int)`."""
+    """The name node of a function_declarator: `f` also in `int (f)(int)`
+    and `int MACRO(f)(int)`."""
+    macro = _macro_call(fdecl)
+    if macro is not None:
+        return _wrapped_name(macro)
     name = fdecl.child_by_field_name("declarator")
     while name is not None and name.type in _WRAPPERS:
         name = _inner(name)

@@ -7,6 +7,15 @@ Saved scans record the version (`scan.tool_version`), and `aihealth
 history` notes when it changes, so a score jump can be traced to a
 release here.
 
+## Unreleased
+
+- **C, C++, Objective-C: a function name wrapped in a macro is read as the
+  name.** `void __not_in_flash_func(fft)(const int *x, int n)` was called
+  `__not_in_flash_func` and had one parameter; now it is `fft` with its real
+  two, also for names in parentheses (`T (max)()`). Its parameters and
+  recursion now count, so files using such macros (Pico SDK firmware) can
+  score lower, by up to 0.7 in the files compared.
+
 ## 0.9.1 (2026-12-29)
 
 - **Blood files are no longer left out silently** when the Blood grammar isn't
